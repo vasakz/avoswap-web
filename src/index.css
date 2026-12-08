@@ -1,1 +1,16 @@
 @import "tailwindcss";
+
+@theme {
+  --color-primary: #2E6B4C;
+  --color-accent: #609e7c;
+  --color-surface: #E9F2EC;
+  --color-canvas: #F6FAF7;
+  --color-ink: #16291F;
+  --color-muted: #5B6F63;
+  --font-display: "Playfair Display", Georgia, serif;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+}

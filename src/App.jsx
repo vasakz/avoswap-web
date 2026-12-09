@@ -1,5 +1,21 @@
+import Button from './components/ui/Button'
+
 export default function App() {
   return (
-    <h1 className="font-display text-4xl font-bold text-primary">AvoSwap</h1>
+    <div className="space-y-8 p-8">
+      <h1 className="font-display text-4xl font-bold text-primary">AvoSwap</h1>
+
+      <div className="flex flex-wrap gap-4">
+        <Button>Sign up</Button>
+        <Button variant="secondary">Log in</Button>
+        <Button size="md">Medium</Button>
+        <Button disabled>Disabled</Button>
+      </div>
+
+      <div className="flex flex-wrap gap-4 rounded-3xl bg-primary p-8">
+        <Button variant="light">Sign up</Button>
+        <Button variant="outline">Log in</Button>
+      </div>
+    </div>
   )
 }

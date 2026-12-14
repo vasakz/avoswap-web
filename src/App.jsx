@@ -1,17 +1,22 @@
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/layout/Layout'
 import PagePlaceholder from './components/common/PagePlaceholder'
+import ProtectedRoute from './components/common/ProtectedRoute'
+import GuestRoute from './components/common/GuestRoute'
 import NotFound from './pages/NotFound/NotFound'
 import Register from './pages/Auth/Register/Register'
 import Login from './pages/Auth/Login/Login'
 import useAuthListener from './hooks/useAuthListener'
 
-const pages = [
+const publicPages = [
   { path: '/', title: 'Landing' },
   { path: '/how-it-works', title: 'How it works' },
   { path: '/safety', title: 'Safety' },
   { path: '/faq', title: 'FAQ' },
   { path: '/contact', title: 'Contact' },
+]
+
+const privatePages = [
   { path: '/home', title: 'Let’s get started' },
   { path: '/add-listing', title: 'Add listing' },
   { path: '/nearby', title: 'Nearby avocados' },
@@ -23,18 +28,33 @@ const pages = [
 
 export default function App() {
   useAuthListener()
+
   return (
     <Routes>
       <Route element={<Layout />}>
-        {pages.map((page) => (
+        {publicPages.map((page) => (
           <Route
             key={page.path}
             path={page.path}
             element={<PagePlaceholder title={page.title} />}
           />
         ))}
-        <Route path="/signup" element={<Register />} />
-        <Route path="/login" element={<Login />} />
+
+        <Route element={<GuestRoute />}>
+          <Route path="/signup" element={<Register />} />
+          <Route path="/login" element={<Login />} />
+        </Route>
+
+        <Route element={<ProtectedRoute />}>
+          {privatePages.map((page) => (
+            <Route
+              key={page.path}
+              path={page.path}
+              element={<PagePlaceholder title={page.title} />}
+            />
+          ))}
+        </Route>
+
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

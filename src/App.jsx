@@ -4,6 +4,7 @@ import PagePlaceholder from './components/common/PagePlaceholder'
 import NotFound from './pages/NotFound/NotFound'
 import Register from './pages/Auth/Register/Register'
 import Login from './pages/Auth/Login/Login'
+import useAuthListener from './hooks/useAuthListener'
 
 const pages = [
   { path: '/', title: 'Landing' },
@@ -21,6 +22,7 @@ const pages = [
 ]
 
 export default function App() {
+  useAuthListener()
   return (
     <Routes>
       <Route element={<Layout />}>

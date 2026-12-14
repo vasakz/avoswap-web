@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
 import Input from '../../../components/ui/Input'
 import Button from '../../../components/ui/Button'
 import Chip from '../../../components/ui/Chip'
 import { registerUser, getAuthErrorMessage } from '../../../services/authService'
+import { setUser } from '../../../store/slices/authSlice'
 
 const radiusOptions = [
   { label: '500 m', value: 500 },
@@ -13,6 +15,7 @@ const radiusOptions = [
 
 export default function Register() {
   const navigate = useNavigate()
+  const dispatch = useDispatch()
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -48,13 +51,14 @@ export default function Register() {
 
     setLoading(true)
     try {
-      await registerUser({
+      const user = await registerUser({
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
         neighborhood: form.neighborhood.trim(),
         radius,
       })
+      dispatch(setUser({ uid: user.uid, name: user.displayName, email: user.email }))
       navigate('/home')
     } catch (error) {
       console.error(error)

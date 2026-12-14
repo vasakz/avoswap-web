@@ -1,13 +1,14 @@
 import { Outlet, useLocation } from 'react-router-dom'
+import { useSelector } from 'react-redux'
 import Navbar from './Navbar'
 import Footer from './Footer'
 
-const appPaths = ['/home', '/add-listing', '/nearby', '/meetup', '/rate', '/report', '/my-avocados']
 const noFooterPaths = ['/login', '/signup']
 
 export default function Layout() {
   const { pathname } = useLocation()
-  const variant = appPaths.includes(pathname) ? 'app' : 'public'
+  const user = useSelector((state) => state.auth.user)
+  const variant = user ? 'app' : 'public'
   const showFooter = !noFooterPaths.includes(pathname)
 
   return (

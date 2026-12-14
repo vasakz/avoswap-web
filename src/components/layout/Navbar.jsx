@@ -1,5 +1,7 @@
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useSelector } from 'react-redux'
 import { publicLinks, appLinks } from '../../constants/navLinks'
+import { logoutUser } from '../../services/authService'
 
 function Logo() {
   return (
@@ -10,27 +12,56 @@ function Logo() {
   )
 }
 
+function MenuLinks({ links, className = '' }) {
+  return (
+    <nav aria-label="Main" className={`gap-1 rounded-full bg-surface p-1 ${className}`}>
+      {links.map((link) => (
+        <NavLink
+          key={link.to}
+          to={link.to}
+          className={({ isActive }) =>
+            `rounded-full px-5 py-2.5 text-sm transition ${
+              isActive ? 'bg-primary font-semibold text-white' : 'text-muted hover:text-ink'
+            }`
+          }
+        >
+          {link.label}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
 export default function Navbar({ variant = 'public' }) {
+  const user = useSelector((state) => state.auth.user)
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    await logoutUser()
+    navigate('/')
+  }
+
   if (variant === 'app') {
     return (
       <header className="flex h-20 items-center gap-8 px-8 lg:px-16">
         <Logo />
-        <nav aria-label="Main" className="flex gap-1 rounded-full bg-surface p-1">
-          {appLinks.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              className={({ isActive }) =>
-                `rounded-full px-5 py-2.5 text-sm transition ${
-                  isActive ? 'bg-primary font-semibold text-white' : 'text-muted hover:text-ink'
-                }`
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
-        <span className="ml-auto h-11 w-11 rounded-full bg-accent/40" aria-hidden="true" />
+        <MenuLinks links={appLinks} className="flex" />
+        <div className="ml-auto flex items-center gap-4">
+          <span className="hidden text-sm text-muted sm:block">{user?.name}</span>
+          <span
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/40 font-semibold text-primary"
+            aria-hidden="true"
+          >
+            {user?.name?.charAt(0).toUpperCase()}
+          </span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="font-semibold text-primary"
+          >
+            Log out
+          </button>
+        </div>
       </header>
     )
   }
@@ -38,21 +69,7 @@ export default function Navbar({ variant = 'public' }) {
   return (
     <header className="flex h-20 items-center gap-8 px-8 lg:px-16">
       <Logo />
-      <nav aria-label="Main" className="hidden gap-1 rounded-full bg-surface p-1 md:flex">
-        {publicLinks.map((link) => (
-          <NavLink
-            key={link.to}
-            to={link.to}
-            className={({ isActive }) =>
-              `rounded-full px-5 py-2.5 text-sm transition ${
-                isActive ? 'bg-primary font-semibold text-white' : 'text-muted hover:text-ink'
-              }`
-            }
-          >
-            {link.label}
-          </NavLink>
-        ))}
-      </nav>
+      <MenuLinks links={publicLinks} className="hidden md:flex" />
       <div className="ml-auto flex items-center gap-4">
         <Link to="/login" className="font-semibold text-primary">
           Log in

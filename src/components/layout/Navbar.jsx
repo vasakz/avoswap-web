@@ -41,6 +41,14 @@ export default function Navbar({ variant = 'public' }) {
     navigate('/')
   }
 
+  if (variant === 'loading') {
+    return (
+      <header className="flex h-20 items-center gap-8 px-8 lg:px-16">
+        <Logo />
+      </header>
+    )
+  }
+
   if (variant === 'app') {
     return (
       <header className="flex h-20 items-center gap-8 px-8 lg:px-16">

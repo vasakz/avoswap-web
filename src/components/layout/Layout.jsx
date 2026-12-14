@@ -7,8 +7,12 @@ const noFooterPaths = ['/login', '/signup']
 
 export default function Layout() {
   const { pathname } = useLocation()
-  const user = useSelector((state) => state.auth.user)
-  const variant = user ? 'app' : 'public'
+  const { user, loading } = useSelector((state) => state.auth)
+
+  let variant = 'public'
+  if (loading) variant = 'loading'
+  else if (user) variant = 'app'
+
   const showFooter = !noFooterPaths.includes(pathname)
 
   return (

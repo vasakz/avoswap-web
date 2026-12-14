@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 import Layout from './components/layout/Layout'
 import PagePlaceholder from './components/common/PagePlaceholder'
 import NotFound from './pages/NotFound/NotFound'
+import Register from './pages/Auth/Register/Register'
 
 const pages = [
   { path: '/', title: 'Landing' },
@@ -10,7 +11,6 @@ const pages = [
   { path: '/faq', title: 'FAQ' },
   { path: '/contact', title: 'Contact' },
   { path: '/login', title: 'Log in' },
-  { path: '/signup', title: 'Sign up' },
   { path: '/home', title: 'Let’s get started' },
   { path: '/add-listing', title: 'Add listing' },
   { path: '/nearby', title: 'Nearby avocados' },
@@ -31,6 +31,7 @@ export default function App() {
             element={<PagePlaceholder title={page.title} />}
           />
         ))}
+        <Route path="/signup" element={<Register />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

@@ -3,6 +3,7 @@ import Layout from './components/layout/Layout'
 import PagePlaceholder from './components/common/PagePlaceholder'
 import NotFound from './pages/NotFound/NotFound'
 import Register from './pages/Auth/Register/Register'
+import Login from './pages/Auth/Login/Login'
 
 const pages = [
   { path: '/', title: 'Landing' },
@@ -10,7 +11,6 @@ const pages = [
   { path: '/safety', title: 'Safety' },
   { path: '/faq', title: 'FAQ' },
   { path: '/contact', title: 'Contact' },
-  { path: '/login', title: 'Log in' },
   { path: '/home', title: 'Let’s get started' },
   { path: '/add-listing', title: 'Add listing' },
   { path: '/nearby', title: 'Nearby avocados' },
@@ -32,6 +32,7 @@ export default function App() {
           />
         ))}
         <Route path="/signup" element={<Register />} />
+        <Route path="/login" element={<Login />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

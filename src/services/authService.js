@@ -1,0 +1,60 @@
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+} from 'firebase/auth'
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
+import { auth, db } from './firebase'
+
+export async function registerUser({ name, email, password, neighborhood, radius }) {
+  const credential = await createUserWithEmailAndPassword(auth, email, password)
+  const user = credential.user
+
+  await updateProfile(user, { displayName: name })
+
+  await setDoc(doc(db, 'users', user.uid), {
+    name,
+    email,
+    neighborhood,
+    radius,
+    createdAt: serverTimestamp(),
+  })
+
+  return user
+}
+
+export async function loginUser({ email, password, rememberMe }) {
+  await setPersistence(
+    auth,
+    rememberMe ? browserLocalPersistence : browserSessionPersistence,
+  )
+  const credential = await signInWithEmailAndPassword(auth, email, password)
+  return credential.user
+}
+
+export function logoutUser() {
+  return signOut(auth)
+}
+
+export function getAuthErrorMessage(error) {
+  switch (error.code) {
+    case 'auth/email-already-in-use':
+      return 'This email is already registered.'
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.'
+    case 'auth/weak-password':
+      return 'Password should be at least 6 characters.'
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Email or password is incorrect.'
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please try again later.'
+    default:
+      return 'Something went wrong. Please try again.'
+  }
+}

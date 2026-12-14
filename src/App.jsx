@@ -2,6 +2,9 @@ import { Routes, Route } from 'react-router-dom'
 import Layout from './components/layout/Layout'
 import PagePlaceholder from './components/common/PagePlaceholder'
 import NotFound from './pages/NotFound/NotFound'
+import Register from './pages/Auth/Register/Register'
+import Login from './pages/Auth/Login/Login'
+import useAuthListener from './hooks/useAuthListener'
 
 const pages = [
   { path: '/', title: 'Landing' },
@@ -9,8 +12,6 @@ const pages = [
   { path: '/safety', title: 'Safety' },
   { path: '/faq', title: 'FAQ' },
   { path: '/contact', title: 'Contact' },
-  { path: '/login', title: 'Log in' },
-  { path: '/signup', title: 'Sign up' },
   { path: '/home', title: 'Let’s get started' },
   { path: '/add-listing', title: 'Add listing' },
   { path: '/nearby', title: 'Nearby avocados' },
@@ -21,6 +22,7 @@ const pages = [
 ]
 
 export default function App() {
+  useAuthListener()
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -31,6 +33,8 @@ export default function App() {
             element={<PagePlaceholder title={page.title} />}
           />
         ))}
+        <Route path="/signup" element={<Register />} />
+        <Route path="/login" element={<Login />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

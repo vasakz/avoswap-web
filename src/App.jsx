@@ -6,6 +6,7 @@ import GuestRoute from './components/common/GuestRoute'
 import NotFound from './pages/NotFound/NotFound'
 import Register from './pages/Auth/Register/Register'
 import Login from './pages/Auth/Login/Login'
+import Home from './pages/Home/Home'
 import useAuthListener from './hooks/useAuthListener'
 
 const publicPages = [
@@ -17,7 +18,6 @@ const publicPages = [
 ]
 
 const privatePages = [
-  { path: '/home', title: 'Let’s get started' },
   { path: '/add-listing', title: 'Add listing' },
   { path: '/nearby', title: 'Nearby avocados' },
   { path: '/meetup', title: 'Swap accepted' },
@@ -46,6 +46,7 @@ export default function App() {
         </Route>
 
         <Route element={<ProtectedRoute />}>
+          <Route path="/home" element={<Home />} />
           {privatePages.map((page) => (
             <Route
               key={page.path}

@@ -7,6 +7,8 @@ import NotFound from './pages/NotFound/NotFound'
 import Register from './pages/Auth/Register/Register'
 import Login from './pages/Auth/Login/Login'
 import Home from './pages/Home/Home'
+import AddListing from './pages/AddListing/AddListing'
+import Nearby from './pages/Nearby/Nearby'
 import useAuthListener from './hooks/useAuthListener'
 
 const publicPages = [
@@ -18,8 +20,6 @@ const publicPages = [
 ]
 
 const privatePages = [
-  { path: '/add-listing', title: 'Add listing' },
-  { path: '/nearby', title: 'Nearby avocados' },
   { path: '/meetup', title: 'Swap accepted' },
   { path: '/rate', title: 'Rate your avocado' },
   { path: '/report', title: 'Report a problem' },
@@ -47,6 +47,8 @@ export default function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/home" element={<Home />} />
+          <Route path="/add-listing" element={<AddListing />} />
+          <Route path="/nearby" element={<Nearby />} />
           {privatePages.map((page) => (
             <Route
               key={page.path}

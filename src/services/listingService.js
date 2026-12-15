@@ -1,4 +1,11 @@
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
+import {
+  addDoc,
+  collection,
+  getDocs,
+  query,
+  serverTimestamp,
+  where,
+} from 'firebase/firestore'
 import { db } from './firebase'
 
 export async function createListing({ ownerId, ownerName, ripeness, quantity, neighborhood }) {
@@ -12,4 +19,10 @@ export async function createListing({ ownerId, ownerName, ripeness, quantity, ne
     createdAt: serverTimestamp(),
   })
   return ref.id
+}
+
+export async function getOpenListings() {
+  const listingsQuery = query(collection(db, 'listings'), where('status', '==', 'open'))
+  const snapshot = await getDocs(listingsQuery)
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
 }

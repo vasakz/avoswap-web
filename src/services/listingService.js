@@ -26,3 +26,13 @@ export async function getOpenListings() {
   const snapshot = await getDocs(listingsQuery)
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
 }
+
+export async function getMyOpenListings(uid) {
+  const listingsQuery = query(
+    collection(db, 'listings'),
+    where('ownerId', '==', uid),
+    where('status', '==', 'open'),
+  )
+  const snapshot = await getDocs(listingsQuery)
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
+}

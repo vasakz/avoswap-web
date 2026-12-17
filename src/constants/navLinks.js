@@ -8,5 +8,5 @@ export const publicLinks = [
 export const appLinks = [
   { to: '/add-listing', label: 'Add listing' },
   { to: '/nearby', label: 'Nearby' },
-  { to: '/my-avocados', label: 'My swaps' },
+  { to: '/my-swaps', label: 'My swaps' },
 ]

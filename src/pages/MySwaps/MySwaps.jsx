@@ -1,0 +1,172 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useSelector } from 'react-redux'
+import Button from '../../components/ui/Button'
+import Card from '../../components/ui/Card'
+import { getMySwaps, respondToSwap, cancelSwap } from '../../services/swapService'
+import { getRipenessLabel } from '../../constants/ripeness'
+import { formatQuantity } from '../../utils/format'
+
+const statusLabels = {
+  pending: 'Waiting for a reply',
+  accepted: 'Accepted',
+  declined: 'Declined',
+  cancelled: 'Cancelled',
+}
+
+const statusStyles = {
+  pending: 'bg-white text-ink',
+  accepted: 'bg-primary text-white',
+  declined: 'bg-white text-muted',
+  cancelled: 'bg-white text-muted',
+}
+
+function describe(ripeness, quantity) {
+  return `${getRipenessLabel(ripeness)} · ${formatQuantity(quantity)}`
+}
+
+function SwapCard({ swap, uid, busy, onAccept, onDecline, onCancel }) {
+  const incoming = swap.toUid === uid
+  const otherName = incoming ? swap.fromName : swap.toName
+  const theyGive = incoming
+    ? describe(swap.offeredRipeness, swap.offeredQuantity)
+    : describe(swap.requestedRipeness, swap.requestedQuantity)
+  const youGive = incoming
+    ? describe(swap.requestedRipeness, swap.requestedQuantity)
+    : describe(swap.offeredRipeness, swap.offeredQuantity)
+
+  return (
+    <Card className="space-y-4">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h3 className="text-xl font-bold text-ink">
+            {incoming ? `${otherName} wants to swap` : `Request to ${otherName}`}
+          </h3>
+          <p className="text-muted">They give: {theyGive}</p>
+          <p className="text-muted">You give: {youGive}</p>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold ${statusStyles[swap.status]}`}
+        >
+          {statusLabels[swap.status] ?? swap.status}
+        </span>
+      </div>
+
+      {swap.status === 'pending' && incoming && (
+        <div className="flex flex-wrap gap-3">
+          <Button size="md" onClick={onAccept} disabled={busy}>
+            Accept
+          </Button>
+          <Button size="md" variant="light" onClick={onDecline} disabled={busy}>
+            Decline
+          </Button>
+        </div>
+      )}
+
+      {swap.status === 'pending' && !incoming && (
+        <Button size="md" variant="light" onClick={onCancel} disabled={busy}>
+          Cancel request
+        </Button>
+      )}
+
+      {swap.status === 'accepted' && (
+        <p className="font-semibold text-primary">Accepted. Meeting details come next.</p>
+      )}
+    </Card>
+  )
+}
+
+export default function MySwaps() {
+  const user = useSelector((state) => state.auth.user)
+  const [swaps, setSwaps] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [busyId, setBusyId] = useState(null)
+
+  const load = useCallback(async () => {
+    try {
+      setSwaps(await getMySwaps(user.uid))
+      setError('')
+    } catch (err) {
+      console.error(err)
+      setError('Could not load your swaps. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }, [user.uid])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function runAction(swap, action) {
+    setBusyId(swap.id)
+    setActionError('')
+    try {
+      await action()
+      await load()
+    } catch (err) {
+      console.error(err)
+      setActionError('Could not update this request. Please try again.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const incoming = swaps.filter((swap) => swap.toUid === user.uid)
+  const outgoing = swaps.filter((swap) => swap.fromUid === user.uid)
+
+  function renderList(list, emptyText) {
+    if (list.length === 0) return <p className="text-muted">{emptyText}</p>
+    return list.map((swap) => (
+      <SwapCard
+        key={swap.id}
+        swap={swap}
+        uid={user.uid}
+        busy={busyId === swap.id}
+        onAccept={() => runAction(swap, () => respondToSwap(swap, true))}
+        onDecline={() => runAction(swap, () => respondToSwap(swap, false))}
+        onCancel={() => runAction(swap, () => cancelSwap(swap))}
+      />
+    ))
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl px-8 py-10">
+      <h1 className="font-display text-4xl font-bold text-primary">My swaps</h1>
+      <p className="mt-2 text-muted">Requests you received and requests you sent.</p>
+
+      {loading && <p className="mt-8 text-muted">Loading swaps…</p>}
+
+      {error && (
+        <p role="alert" className="mt-8 text-red-700">
+          {error}
+        </p>
+      )}
+
+      {actionError && (
+        <p role="alert" className="mt-8 text-red-700">
+          {actionError}
+        </p>
+      )}
+
+      {!loading && !error && (
+        <div className="mt-8 space-y-10">
+          <section aria-labelledby="incoming-heading" className="space-y-4">
+            <h2 id="incoming-heading" className="font-display text-2xl font-bold text-primary">
+              Requests for you
+            </h2>
+            {renderList(incoming, 'No requests yet.')}
+          </section>
+
+          <section aria-labelledby="outgoing-heading" className="space-y-4">
+            <h2 id="outgoing-heading" className="font-display text-2xl font-bold text-primary">
+              Your requests
+            </h2>
+            {renderList(outgoing, 'You haven’t sent any requests yet.')}
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}

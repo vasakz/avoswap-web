@@ -9,6 +9,7 @@ import Login from './pages/Auth/Login/Login'
 import Home from './pages/Home/Home'
 import AddListing from './pages/AddListing/AddListing'
 import Nearby from './pages/Nearby/Nearby'
+import MySwaps from './pages/MySwaps/MySwaps'
 import useAuthListener from './hooks/useAuthListener'
 
 const publicPages = [
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/home" element={<Home />} />
           <Route path="/add-listing" element={<AddListing />} />
           <Route path="/nearby" element={<Nearby />} />
+          <Route path="/my-swaps" element={<MySwaps />} />
           {privatePages.map((page) => (
             <Route
               key={page.path}

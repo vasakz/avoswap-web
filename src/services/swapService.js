@@ -1,4 +1,14 @@
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
+import {
+  addDoc,
+  collection,
+  doc,
+  getDocs,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore'
 import { db } from './firebase'
 
 export async function createSwap({ from, to, offered, requested }) {
@@ -17,4 +27,37 @@ export async function createSwap({ from, to, offered, requested }) {
     createdAt: serverTimestamp(),
   })
   return ref.id
+}
+
+function toItems(snapshot) {
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
+}
+
+export async function getMySwaps(uid) {
+  const [received, sent] = await Promise.all([
+    getDocs(query(collection(db, 'swaps'), where('toUid', '==', uid))),
+    getDocs(query(collection(db, 'swaps'), where('fromUid', '==', uid))),
+  ])
+  return [...toItems(received), ...toItems(sent)].sort(
+    (a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0),
+  )
+}
+
+export async function respondToSwap(swap, accept) {
+  const batch = writeBatch(db)
+  batch.update(doc(db, 'swaps', swap.id), {
+    status: accept ? 'accepted' : 'declined',
+    respondedAt: serverTimestamp(),
+  })
+  if (accept) {
+    batch.update(doc(db, 'listings', swap.requestedListingId), { status: 'matched' })
+  }
+  await batch.commit()
+}
+
+export async function cancelSwap(swap) {
+  await updateDoc(doc(db, 'swaps', swap.id), {
+    status: 'cancelled',
+    respondedAt: serverTimestamp(),
+  })
 }

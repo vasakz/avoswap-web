@@ -2,8 +2,11 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import Input from '../../../components/ui/Input'
+import Select from '../../../components/ui/Select'
 import Button from '../../../components/ui/Button'
 import Chip from '../../../components/ui/Chip'
+import AuthSidePanel from '../../../components/common/AuthSidePanel'
+import { districts } from '../../../constants/districts'
 import { registerUser, getAuthErrorMessage } from '../../../services/authService'
 import { setUser } from '../../../store/slices/authSlice'
 
@@ -37,7 +40,7 @@ export default function Register() {
     if (!form.email.trim()) next.email = 'Email is required'
     else if (!/^\S+@\S+\.\S+$/.test(form.email)) next.email = 'Please enter a valid email address'
     if (form.password.length < 6) next.password = 'Password should be at least 6 characters'
-    if (!form.neighborhood.trim()) next.neighborhood = 'Neighborhood is required'
+    if (!form.neighborhood) next.neighborhood = 'Please select your district'
     return next
   }
 
@@ -55,7 +58,7 @@ export default function Register() {
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
-        neighborhood: form.neighborhood.trim(),
+        neighborhood: form.neighborhood,
         radius,
       })
       dispatch(setUser({ uid: user.uid, name: user.displayName, email: user.email }))
@@ -70,11 +73,7 @@ export default function Register() {
 
   return (
     <div className="grid min-h-[calc(100vh-5rem)] lg:grid-cols-2">
-      <aside className="hidden flex-col justify-end bg-primary p-12 lg:flex">
-        <h2 className="font-display text-4xl font-bold leading-tight text-white">
-          Don’t let a ripe avocado go to waste.
-        </h2>
-      </aside>
+      <AuthSidePanel />
 
       <section className="flex items-center justify-center px-8 py-10">
         <form
@@ -116,12 +115,13 @@ export default function Register() {
             autoComplete="new-password"
             error={errors.password}
           />
-          <Input
-            label="Neighborhood"
+          <Select
+            label="District (Istanbul, Anatolian side)"
             name="neighborhood"
             value={form.neighborhood}
             onChange={handleChange}
-            placeholder="e.g. Moda, Kadıköy"
+            options={districts}
+            placeholder="Select your district"
             error={errors.neighborhood}
           />
 

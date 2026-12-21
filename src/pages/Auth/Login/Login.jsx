@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Input from '../../../components/ui/Input'
 import Button from '../../../components/ui/Button'
+import AuthSidePanel from '../../../components/common/AuthSidePanel'
 import { loginUser, getAuthErrorMessage } from '../../../services/authService'
 
 export default function Login() {
@@ -49,11 +50,7 @@ export default function Login() {
 
   return (
     <div className="grid min-h-[calc(100vh-5rem)] lg:grid-cols-2">
-      <aside className="hidden flex-col justify-end bg-primary p-12 lg:flex">
-        <h2 className="font-display text-4xl font-bold leading-tight text-white">
-          Don’t let a ripe avocado go to waste.
-        </h2>
-      </aside>
+      <AuthSidePanel />
 
       <section className="flex items-center justify-center px-8 py-10">
         <form

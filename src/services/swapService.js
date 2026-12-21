@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   doc,
+  getDoc,
   getDocs,
   query,
   serverTimestamp,
@@ -43,6 +44,11 @@ export async function getMySwaps(uid) {
   )
 }
 
+export async function getSwap(swapId) {
+  const snapshot = await getDoc(doc(db, 'swaps', swapId))
+  return snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null
+}
+
 export async function respondToSwap(swap, accept) {
   const batch = writeBatch(db)
   batch.update(doc(db, 'swaps', swap.id), {
@@ -59,5 +65,13 @@ export async function cancelSwap(swap) {
   await updateDoc(doc(db, 'swaps', swap.id), {
     status: 'cancelled',
     respondedAt: serverTimestamp(),
+  })
+}
+
+export async function setMeetup(swapId, { spot, time, uid }) {
+  await updateDoc(doc(db, 'swaps', swapId), {
+    meetingSpot: spot,
+    meetingTime: time,
+    meetingSetBy: uid,
   })
 }

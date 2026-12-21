@@ -10,6 +10,7 @@ import Home from './pages/Home/Home'
 import AddListing from './pages/AddListing/AddListing'
 import Nearby from './pages/Nearby/Nearby'
 import MySwaps from './pages/MySwaps/MySwaps'
+import Meetup from './pages/Meetup/Meetup'
 import useAuthListener from './hooks/useAuthListener'
 
 const publicPages = [
@@ -21,7 +22,6 @@ const publicPages = [
 ]
 
 const privatePages = [
-  { path: '/meetup', title: 'Swap accepted' },
   { path: '/rate', title: 'Rate your avocado' },
   { path: '/report', title: 'Report a problem' },
   { path: '/my-avocados', title: 'My avocados' },
@@ -51,6 +51,7 @@ export default function App() {
           <Route path="/add-listing" element={<AddListing />} />
           <Route path="/nearby" element={<Nearby />} />
           <Route path="/my-swaps" element={<MySwaps />} />
+          <Route path="/meetup/:swapId" element={<Meetup />} />
           {privatePages.map((page) => (
             <Route
               key={page.path}

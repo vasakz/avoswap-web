@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
 import { getMySwaps, respondToSwap, cancelSwap } from '../../services/swapService'
+import { markListingMatched } from '../../services/listingService'
 import { getRipenessLabel } from '../../constants/ripeness'
+import { getSpotLabel, getTimeLabel } from '../../constants/meetup'
 import { formatQuantity } from '../../utils/format'
 
 const statusLabels = {
@@ -11,6 +14,7 @@ const statusLabels = {
   accepted: 'Accepted',
   declined: 'Declined',
   cancelled: 'Cancelled',
+  completed: 'Completed',
 }
 
 const statusStyles = {
@@ -18,10 +22,18 @@ const statusStyles = {
   accepted: 'bg-primary text-white',
   declined: 'bg-white text-muted',
   cancelled: 'bg-white text-muted',
+  completed: 'bg-primary text-white',
 }
 
 function describe(ripeness, quantity) {
   return `${getRipenessLabel(ripeness)} · ${formatQuantity(quantity)}`
+}
+
+async function syncMyMatchedListings(list, uid) {
+  const mine = list.filter((swap) => swap.status === 'accepted' && swap.fromUid === uid)
+  await Promise.all(
+    mine.map((swap) => markListingMatched(swap.offeredListingId).catch(() => {})),
+  )
 }
 
 function SwapCard({ swap, uid, busy, onAccept, onDecline, onCancel }) {
@@ -69,7 +81,21 @@ function SwapCard({ swap, uid, busy, onAccept, onDecline, onCancel }) {
       )}
 
       {swap.status === 'accepted' && (
-        <p className="font-semibold text-primary">Accepted. Meeting details come next.</p>
+        <div className="space-y-3">
+          {swap.meetingSpot ? (
+            <p className="font-semibold text-primary">
+              Meet-up: {getSpotLabel(swap.meetingSpot)} · {getTimeLabel(swap.meetingTime)}
+            </p>
+          ) : (
+            <p className="text-muted">No meeting point yet.</p>
+          )}
+          <Link
+            to={`/meetup/${swap.id}`}
+            className="inline-flex min-h-12 items-center rounded-full bg-primary px-8 font-semibold text-white transition hover:bg-primary/90"
+          >
+            {swap.meetingSpot ? 'View meet-up' : 'Plan meet-up'}
+          </Link>
+        </div>
       )}
     </Card>
   )
@@ -85,8 +111,10 @@ export default function MySwaps() {
 
   const load = useCallback(async () => {
     try {
-      setSwaps(await getMySwaps(user.uid))
+      const list = await getMySwaps(user.uid)
+      setSwaps(list)
       setError('')
+      syncMyMatchedListings(list, user.uid)
     } catch (err) {
       console.error(err)
       setError('Could not load your swaps. Please try again.')

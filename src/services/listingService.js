@@ -1,9 +1,11 @@
 import {
   addDoc,
   collection,
+  doc,
   getDocs,
   query,
   serverTimestamp,
+  updateDoc,
   where,
 } from 'firebase/firestore'
 import { db } from './firebase'
@@ -21,10 +23,13 @@ export async function createListing({ ownerId, ownerName, ripeness, quantity, ne
   return ref.id
 }
 
+function toItems(snapshot) {
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
+}
+
 export async function getOpenListings() {
   const listingsQuery = query(collection(db, 'listings'), where('status', '==', 'open'))
-  const snapshot = await getDocs(listingsQuery)
-  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
+  return toItems(await getDocs(listingsQuery))
 }
 
 export async function getMyOpenListings(uid) {
@@ -33,6 +38,9 @@ export async function getMyOpenListings(uid) {
     where('ownerId', '==', uid),
     where('status', '==', 'open'),
   )
-  const snapshot = await getDocs(listingsQuery)
-  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
+  return toItems(await getDocs(listingsQuery))
+}
+
+export async function markListingMatched(listingId) {
+  await updateDoc(doc(db, 'listings', listingId), { status: 'matched' })
 }

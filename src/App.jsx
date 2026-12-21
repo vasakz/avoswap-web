@@ -11,15 +11,11 @@ import AddListing from './pages/AddListing/AddListing'
 import Nearby from './pages/Nearby/Nearby'
 import MySwaps from './pages/MySwaps/MySwaps'
 import Meetup from './pages/Meetup/Meetup'
+import HowItWorks from './pages/Info/HowItWorks'
+import Safety from './pages/Info/Safety'
+import Faq from './pages/Info/Faq'
+import Contact from './pages/Info/Contact'
 import useAuthListener from './hooks/useAuthListener'
-
-const publicPages = [
-  { path: '/', title: 'Landing' },
-  { path: '/how-it-works', title: 'How it works' },
-  { path: '/safety', title: 'Safety' },
-  { path: '/faq', title: 'FAQ' },
-  { path: '/contact', title: 'Contact' },
-]
 
 const privatePages = [
   { path: '/rate', title: 'Rate your avocado' },
@@ -33,13 +29,11 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        {publicPages.map((page) => (
-          <Route
-            key={page.path}
-            path={page.path}
-            element={<PagePlaceholder title={page.title} />}
-          />
-        ))}
+        <Route path="/" element={<PagePlaceholder title="Landing" />} />
+        <Route path="/how-it-works" element={<HowItWorks />} />
+        <Route path="/safety" element={<Safety />} />
+        <Route path="/faq" element={<Faq />} />
+        <Route path="/contact" element={<Contact />} />
 
         <Route element={<GuestRoute />}>
           <Route path="/signup" element={<Register />} />

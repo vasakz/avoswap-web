@@ -16,7 +16,7 @@ export default function Layout() {
   const showFooter = !noFooterPaths.includes(pathname)
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       <Navbar variant={variant} />
       <main className="flex-1">
         <Outlet />

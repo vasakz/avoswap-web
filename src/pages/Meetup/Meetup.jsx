@@ -46,7 +46,7 @@ export default function Meetup() {
     setSaving(true)
     setError('')
     try {
-      await setMeetup(swapId, { spot, time, uid: user.uid })
+      await setMeetup(swap, { spot, time, uid: user.uid })
       setSaved(true)
     } catch (err) {
       console.error(err)
@@ -60,7 +60,7 @@ export default function Meetup() {
     setCompleting(true)
     setError('')
     try {
-      await completeSwap(swapId)
+      await completeSwap(swap, user.uid)
       navigate(`/rate/${swapId}`)
     } catch (err) {
       console.error(err)

@@ -9,6 +9,7 @@ import {
 } from 'firebase/auth'
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from './firebase'
+import { createNotification } from './notificationService'
 
 export async function registerUser({ name, email, password, neighborhood, radius }) {
   const credential = await createUserWithEmailAndPassword(auth, email, password)
@@ -23,6 +24,19 @@ export async function registerUser({ name, email, password, neighborhood, radius
     radius,
     createdAt: serverTimestamp(),
   })
+
+  try {
+    await createNotification({
+      userId: user.uid,
+      fromUid: user.uid,
+      type: 'system',
+      title: 'Welcome to AvoSwap',
+      text: 'Add your first listing or browse avocados near you.',
+      link: '/home',
+    })
+  } catch (err) {
+    console.error(err)
+  }
 
   return user
 }

@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
+import AvocadoTray from '../../components/common/AvocadoTray'
 import { getMySwaps, respondToSwap, cancelSwap } from '../../services/swapService'
 import { markListingMatched } from '../../services/listingService'
-import { getRipenessLabel } from '../../constants/ripeness'
+import { getRipenessLabel, isRipe } from '../../constants/ripeness'
 import { getSpotLabel, getTimeLabel } from '../../constants/meetup'
 import { formatQuantity } from '../../utils/format'
 
@@ -27,6 +28,10 @@ const statusStyles = {
 
 function describe(ripeness, quantity) {
   return `${getRipenessLabel(ripeness)} · ${formatQuantity(quantity)}`
+}
+
+function givenRipeness(swap, uid) {
+  return swap.fromUid === uid ? swap.offeredRipeness : swap.requestedRipeness
 }
 
 async function syncMyMatchedListings(list, uid) {
@@ -66,6 +71,13 @@ function SwapCard({ swap, uid, busy, onAccept, onDecline, onCancel }) {
           {statusLabels[swap.status] ?? swap.status}
         </span>
       </div>
+
+      <Link
+        to={`/swaps/${swap.id}`}
+        className="inline-block font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        View details and photos ›
+      </Link>
 
       {swap.status === 'pending' && incoming && (
         <div className="flex flex-wrap gap-3">
@@ -164,6 +176,10 @@ export default function MySwaps() {
   const incoming = swaps.filter((swap) => swap.toUid === user.uid)
   const outgoing = swaps.filter((swap) => swap.fromUid === user.uid)
 
+  const completed = swaps.filter((swap) => swap.status === 'completed')
+  const saved = completed.filter((swap) => isRipe(givenRipeness(swap, user.uid))).length
+  const shared = completed.length - saved
+
   function renderList(list, emptyText) {
     if (list.length === 0) return <p className="text-muted">{emptyText}</p>
     return list.map((swap) => (
@@ -180,41 +196,55 @@ export default function MySwaps() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-8 py-10">
+    <div className="mx-auto max-w-6xl px-8 py-10">
       <h1 className="font-display text-4xl font-bold text-primary">My swaps</h1>
       <p className="mt-2 text-muted">Requests you received and requests you sent.</p>
 
-      {loading && <p className="mt-8 text-muted">Loading swaps…</p>}
+      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div>
+          {loading && <p className="text-muted">Loading swaps…</p>}
 
-      {error && (
-        <p role="alert" className="mt-8 text-red-700">
-          {error}
-        </p>
-      )}
+          {error && (
+            <p role="alert" className="text-red-700">
+              {error}
+            </p>
+          )}
 
-      {actionError && (
-        <p role="alert" className="mt-8 text-red-700">
-          {actionError}
-        </p>
-      )}
+          {actionError && (
+            <p role="alert" className="text-red-700">
+              {actionError}
+            </p>
+          )}
 
-      {!loading && !error && (
-        <div className="mt-8 space-y-10">
-          <section aria-labelledby="incoming-heading" className="space-y-4">
-            <h2 id="incoming-heading" className="font-display text-2xl font-bold text-primary">
-              Requests for you
-            </h2>
-            {renderList(incoming, 'No requests yet.')}
-          </section>
+          {!loading && !error && (
+            <div className="space-y-10">
+              <section aria-labelledby="incoming-heading" className="space-y-4">
+                <h2
+                  id="incoming-heading"
+                  className="font-display text-2xl font-bold text-primary"
+                >
+                  Requests for you
+                </h2>
+                {renderList(incoming, 'No requests yet.')}
+              </section>
 
-          <section aria-labelledby="outgoing-heading" className="space-y-4">
-            <h2 id="outgoing-heading" className="font-display text-2xl font-bold text-primary">
-              Your requests
-            </h2>
-            {renderList(outgoing, 'You haven’t sent any requests yet.')}
-          </section>
+              <section aria-labelledby="outgoing-heading" className="space-y-4">
+                <h2
+                  id="outgoing-heading"
+                  className="font-display text-2xl font-bold text-primary"
+                >
+                  Your requests
+                </h2>
+                {renderList(outgoing, 'You haven’t sent any requests yet.')}
+              </section>
+            </div>
+          )}
         </div>
-      )}
+
+        <aside className="lg:sticky lg:top-6 lg:self-start">
+          <AvocadoTray saved={saved} shared={shared} />
+        </aside>
+      </div>
     </div>
   )
 }

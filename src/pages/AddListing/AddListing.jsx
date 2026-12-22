@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
+import { ImagePlus } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import Chip from '../../components/ui/Chip'
 import Card from '../../components/ui/Card'
 import ListRow from '../../components/ui/ListRow'
 import { ripenessOptions, getRipenessLabel } from '../../constants/ripeness'
+import { formatQuantity } from '../../utils/format'
+import { resizeImageToDataUrl } from '../../utils/image'
 import { getUserProfile } from '../../services/userService'
 import { createListing } from '../../services/listingService'
 
@@ -15,6 +18,8 @@ export default function AddListing() {
   const [neighborhood, setNeighborhood] = useState('')
   const [ripeness, setRipeness] = useState('very-ripe')
   const [quantity, setQuantity] = useState(1)
+  const [photo, setPhoto] = useState('')
+  const [photoError, setPhotoError] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -30,6 +35,19 @@ export default function AddListing() {
     loadProfile()
   }, [user.uid])
 
+  async function handlePhoto(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setPhotoError('')
+    try {
+      setPhoto(await resizeImageToDataUrl(file))
+    } catch (err) {
+      console.error(err)
+      setPhotoError('Could not read this image. Please choose another photo.')
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
@@ -41,6 +59,7 @@ export default function AddListing() {
         ripeness,
         quantity,
         neighborhood,
+        photo: photo || null,
       })
       navigate('/nearby')
     } catch (err) {
@@ -51,14 +70,49 @@ export default function AddListing() {
     }
   }
 
-  const quantityText = `${quantity} ${quantity === 1 ? 'avocado' : 'avocados'}`
-
   return (
-    <div className="mx-auto grid max-w-5xl gap-12 px-8 py-10 lg:grid-cols-2">
+    <div className="mx-auto grid max-w-6xl gap-12 px-8 py-10 lg:grid-cols-[minmax(0,560px)_1fr]">
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <div>
           <h1 className="font-display text-4xl font-bold text-primary">Add listing</h1>
           <p className="mt-2 text-muted">Offer your ripe avocado for a swap.</p>
+        </div>
+
+        <div>
+          <label
+            htmlFor="listing-photo"
+            className="flex h-52 cursor-pointer items-center justify-center overflow-hidden rounded-3xl border border-dashed border-accent bg-surface text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
+          >
+            {photo ? (
+              <img
+                src={photo}
+                alt="Preview of your avocado"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span className="flex flex-col items-center gap-2">
+                <ImagePlus size={28} aria-hidden="true" />
+                Add photo
+              </span>
+            )}
+            <input
+              id="listing-photo"
+              type="file"
+              accept="image/*"
+              onChange={handlePhoto}
+              className="sr-only"
+            />
+          </label>
+          <p className="mt-2 pl-2 text-sm text-muted">
+            {photo
+              ? 'Select the photo again to change it.'
+              : 'A clear photo in daylight helps neighbors judge ripeness.'}
+          </p>
+          {photoError && (
+            <p role="alert" className="mt-1 pl-2 text-sm text-red-700">
+              {photoError}
+            </p>
+          )}
         </div>
 
         <fieldset>
@@ -109,7 +163,7 @@ export default function AddListing() {
           </p>
         )}
 
-        <Button type="submit" disabled={loading} className="self-start">
+        <Button type="submit" disabled={loading} className="self-start px-12">
           {loading ? 'Publishing…' : 'Publish listing'}
         </Button>
       </form>
@@ -119,12 +173,13 @@ export default function AddListing() {
           <h2 className="font-display text-2xl font-bold text-primary">Preview</h2>
           <ListRow
             title={`You · ${neighborhood || '…'}`}
-            subtitle={`${getRipenessLabel(ripeness)} · ${quantityText}`}
+            subtitle={`${getRipenessLabel(ripeness)} · ${formatQuantity(quantity)}`}
+            image={photo || undefined}
             className="bg-canvas"
           />
           <div>
             <p className="font-semibold text-ink">Who will see this?</p>
-            <p className="text-muted">Neighbors nearby who are looking for a swap.</p>
+            <p className="text-muted">Neighbors in nearby districts who are looking for a swap.</p>
           </div>
         </Card>
       </aside>

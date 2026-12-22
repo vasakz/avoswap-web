@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 export default function ListRow({
   title,
   subtitle,
+  image,
   selected = false,
   onClick,
   className = '',
@@ -22,7 +23,11 @@ export default function ListRow({
           : ''
       } ${className}`}
     >
-      <span className="h-11 w-11 shrink-0 rounded-full bg-accent/40" aria-hidden="true" />
+      {image ? (
+        <img src={image} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+      ) : (
+        <span className="h-11 w-11 shrink-0 rounded-full bg-accent/40" aria-hidden="true" />
+      )}
       <span className="flex-1">
         <span className="block font-semibold text-ink">{title}</span>
         {subtitle && <span className="block text-sm text-muted">{subtitle}</span>}

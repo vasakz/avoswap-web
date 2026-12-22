@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
 import Chip from '../../components/ui/Chip'
 import ListRow from '../../components/ui/ListRow'
 import Chat from './Chat'
-import { getSwap, setMeetup } from '../../services/swapService'
+import { getSwap, setMeetup, completeSwap } from '../../services/swapService'
 import { meetingSpots, meetingTimes, getSpotLabel, getTimeLabel } from '../../constants/meetup'
 
 export default function Meetup() {
   const { swapId } = useParams()
+  const navigate = useNavigate()
   const user = useSelector((state) => state.auth.user)
   const [swap, setSwap] = useState(null)
   const [spot, setSpot] = useState('')
@@ -18,6 +19,7 @@ export default function Meetup() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [completing, setCompleting] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -54,8 +56,41 @@ export default function Meetup() {
     }
   }
 
+  async function handleComplete() {
+    setCompleting(true)
+    setError('')
+    try {
+      await completeSwap(swapId)
+      navigate(`/rate/${swapId}`)
+    } catch (err) {
+      console.error(err)
+      setError('Could not complete the swap. Please try again.')
+      setCompleting(false)
+    }
+  }
+
   if (loading) {
     return <p className="px-8 py-10 text-muted">Loading…</p>
+  }
+
+  if (swap?.status === 'completed') {
+    return (
+      <div className="mx-auto max-w-2xl px-8 py-10">
+        <h1 className="font-display text-4xl font-bold text-primary">Swap completed</h1>
+        <p className="mt-2 text-muted">This swap is done. Tell us how the avocado turned out.</p>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <Link
+            to={`/rate/${swapId}`}
+            className="inline-flex min-h-14 items-center rounded-full bg-primary px-10 text-lg font-semibold text-white transition hover:bg-primary/90"
+          >
+            Rate avocado
+          </Link>
+          <Link to="/my-swaps" className="font-semibold text-primary">
+            Back to My swaps
+          </Link>
+        </div>
+      </div>
+    )
   }
 
   if (!swap || swap.status !== 'accepted') {
@@ -144,6 +179,17 @@ export default function Meetup() {
               Back to My swaps
             </Link>
           </div>
+
+          <Card className="mt-10 space-y-3">
+            <h2 className="font-display text-2xl font-bold text-primary">Done swapping?</h2>
+            <p className="text-muted">
+              Mark the swap as completed once you’ve exchanged avocados. Then you can rate the one
+              you got.
+            </p>
+            <Button variant="secondary" onClick={handleComplete} disabled={completing}>
+              {completing ? 'Completing…' : 'Swap completed'}
+            </Button>
+          </Card>
         </div>
 
         <aside>

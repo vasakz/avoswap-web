@@ -75,3 +75,17 @@ export async function setMeetup(swapId, { spot, time, uid }) {
     meetingSetBy: uid,
   })
 }
+
+export async function completeSwap(swapId) {
+  await updateDoc(doc(db, 'swaps', swapId), {
+    status: 'completed',
+    completedAt: serverTimestamp(),
+  })
+}
+
+export async function rateSwap(swapId, { role, rating, feedback }) {
+  await updateDoc(doc(db, 'swaps', swapId), {
+    [`${role}Rating`]: rating,
+    [`${role}Feedback`]: feedback,
+  })
+}

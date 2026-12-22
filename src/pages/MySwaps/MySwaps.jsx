@@ -30,7 +30,10 @@ function describe(ripeness, quantity) {
 }
 
 async function syncMyMatchedListings(list, uid) {
-  const mine = list.filter((swap) => swap.status === 'accepted' && swap.fromUid === uid)
+  const mine = list.filter(
+    (swap) =>
+      (swap.status === 'accepted' || swap.status === 'completed') && swap.fromUid === uid,
+  )
   await Promise.all(
     mine.map((swap) => markListingMatched(swap.offeredListingId).catch(() => {})),
   )
@@ -45,6 +48,7 @@ function SwapCard({ swap, uid, busy, onAccept, onDecline, onCancel }) {
   const youGive = incoming
     ? describe(swap.requestedRipeness, swap.requestedQuantity)
     : describe(swap.offeredRipeness, swap.offeredQuantity)
+  const myRating = incoming ? swap.toRating : swap.fromRating
 
   return (
     <Card className="space-y-4">
@@ -95,6 +99,22 @@ function SwapCard({ swap, uid, busy, onAccept, onDecline, onCancel }) {
           >
             {swap.meetingSpot ? 'View meet-up' : 'Plan meet-up'}
           </Link>
+        </div>
+      )}
+
+      {swap.status === 'completed' && (
+        <div className="space-y-3">
+          <p className="font-semibold text-primary">Swap completed.</p>
+          {myRating ? (
+            <p className="text-muted">You rated this avocado {myRating} of 5.</p>
+          ) : (
+            <Link
+              to={`/rate/${swap.id}`}
+              className="inline-flex min-h-12 items-center rounded-full bg-primary px-8 font-semibold text-white transition hover:bg-primary/90"
+            >
+              Rate avocado
+            </Link>
+          )}
         </div>
       )}
     </Card>

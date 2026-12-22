@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   doc,
+  getDoc,
   getDocs,
   query,
   serverTimestamp,
@@ -10,13 +11,21 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 
-export async function createListing({ ownerId, ownerName, ripeness, quantity, neighborhood }) {
+export async function createListing({
+  ownerId,
+  ownerName,
+  ripeness,
+  quantity,
+  neighborhood,
+  photo,
+}) {
   const ref = await addDoc(collection(db, 'listings'), {
     ownerId,
     ownerName,
     ripeness,
     quantity,
     neighborhood,
+    photo: photo ?? null,
     status: 'open',
     createdAt: serverTimestamp(),
   })
@@ -39,6 +48,11 @@ export async function getMyOpenListings(uid) {
     where('status', '==', 'open'),
   )
   return toItems(await getDocs(listingsQuery))
+}
+
+export async function getListing(listingId) {
+  const snapshot = await getDoc(doc(db, 'listings', listingId))
+  return snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null
 }
 
 export async function markListingMatched(listingId) {

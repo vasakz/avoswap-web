@@ -4,7 +4,7 @@ import AvocadoIcon from '../common/AvocadoIcon'
 
 export default function Footer() {
   return (
-    <footer className="flex flex-col gap-4 border-t border-surface px-8 py-8 sm:flex-row sm:items-center sm:justify-between lg:px-16">
+    <footer className="sticky bottom-0 z-20 flex flex-col gap-4 border-t border-surface bg-canvas px-8 py-5 sm:flex-row sm:items-center sm:justify-between lg:px-16">
       <Link to="/" aria-label="AvoSwap home">
         <AvocadoIcon variant="ripe" width={28} />
       </Link>

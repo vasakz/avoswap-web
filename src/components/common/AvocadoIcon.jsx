@@ -6,6 +6,7 @@ const flesh =
 const palettes = {
   ripe: { skin: '#9CCBA8', flesh: '#EEF5CF', pit: '#D6AE86', shine: '#EBD0B4' },
   unripe: { skin: '#7FB38F', flesh: '#C6E0A8', pit: '#E0C9A6', shine: '#F0E2CB' },
+  amber: { skin: '#F0C987', flesh: '#FBF3D6', pit: '#D6AE86', shine: '#EBD0B4' },
   dark: { skin: '#1F4D36', flesh: '#E3EDB5', pit: '#8A5A2B', shine: '#B88555' },
 }
 

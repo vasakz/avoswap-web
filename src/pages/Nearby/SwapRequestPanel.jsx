@@ -54,11 +54,13 @@ export default function SwapRequestPanel({ target, myListings, user }) {
         title="Your avocado"
         subtitle={offered ? describe(offered) : 'Choose one of your listings'}
         className="bg-canvas"
+        image={offered?.photo || undefined}
       />
       <ListRow
         title={`${target.ownerName}’s avocado`}
         subtitle={describe(target)}
         className="bg-canvas"
+        image={target.photo || undefined}
       />
 
       {compatible.length === 0 && (

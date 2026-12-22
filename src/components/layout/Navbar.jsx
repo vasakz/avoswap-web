@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
+import { Bell } from 'lucide-react'
 import { publicLinks, appLinks } from '../../constants/navLinks'
 import { logoutUser } from '../../services/authService'
 
@@ -34,6 +35,9 @@ function MenuLinks({ links, className = '' }) {
 
 export default function Navbar({ variant = 'public' }) {
   const user = useSelector((state) => state.auth.user)
+  const unread = useSelector(
+    (state) => state.notifications.items.filter((item) => !item.read).length,
+  )
   const navigate = useNavigate()
 
   async function handleLogout() {
@@ -55,13 +59,36 @@ export default function Navbar({ variant = 'public' }) {
         <Logo />
         <MenuLinks links={appLinks} className="flex" />
         <div className="ml-auto flex items-center gap-4">
-          <span className="hidden text-sm text-muted sm:block">{user?.name}</span>
-          <span
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/40 font-semibold text-primary"
-            aria-hidden="true"
+          <Link
+            to="/notifications"
+            aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+            className="relative flex h-11 w-11 items-center justify-center rounded-full bg-surface text-primary transition hover:bg-surface/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            {user?.name?.charAt(0).toUpperCase()}
-          </span>
+            <Bell size={20} aria-hidden="true" />
+            {unread > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-white"
+              >
+                {unread > 9 ? '9+' : unread}
+              </span>
+            )}
+          </Link>
+
+          <Link
+            to="/profile"
+            aria-label="Profile"
+            className="flex items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <span className="hidden text-sm text-muted sm:block">{user?.name}</span>
+            <span
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/40 font-semibold text-primary"
+              aria-hidden="true"
+            >
+              {user?.name?.charAt(0).toUpperCase()}
+            </span>
+          </Link>
+
           <button
             type="button"
             onClick={handleLogout}

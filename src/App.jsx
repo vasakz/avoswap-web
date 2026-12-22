@@ -4,6 +4,7 @@ import PagePlaceholder from './components/common/PagePlaceholder'
 import ProtectedRoute from './components/common/ProtectedRoute'
 import GuestRoute from './components/common/GuestRoute'
 import NotFound from './pages/NotFound/NotFound'
+import Landing from './pages/Landing/Landing'
 import Register from './pages/Auth/Register/Register'
 import Login from './pages/Auth/Login/Login'
 import Home from './pages/Home/Home'
@@ -29,7 +30,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<PagePlaceholder title="Landing" />} />
+        <Route path="/" element={<Landing />} />
         <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/safety" element={<Safety />} />
         <Route path="/faq" element={<Faq />} />

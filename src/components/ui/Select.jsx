@@ -36,11 +36,15 @@ export default function Select({
               {placeholder}
             </option>
           )}
-          {options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
+          {options.map((option) => {
+            const value = typeof option === 'string' ? option : option.value
+            const text = typeof option === 'string' ? option : option.label
+            return (
+              <option key={value} value={value}>
+                {text}
+              </option>
+            )
+          })}
         </select>
         <ChevronDown
           size={20}

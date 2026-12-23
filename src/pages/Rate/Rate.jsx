@@ -141,7 +141,7 @@ export default function Rate() {
 
           <p className="mt-8 text-muted">
             Something wrong?{' '}
-            <Link to="/report" className="font-semibold text-red-700">
+            <Link to={`/report?swap=${swapId}`} className="font-semibold text-red-700">
               Report a problem
             </Link>
           </p>

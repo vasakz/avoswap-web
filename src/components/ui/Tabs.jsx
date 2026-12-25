@@ -35,6 +35,7 @@ export default function Tabs({ tabs, active, onChange, label, idPrefix = 'tabs',
               selected ? 'bg-primary font-semibold text-white' : 'text-muted hover:text-ink'
             }`}
           >
+            {tab.icon && <tab.icon size={16} aria-hidden="true" />}
             {tab.label}
             {badge > 0 && (
               <span

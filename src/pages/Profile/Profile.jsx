@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { Lock, User, UserRound } from 'lucide-react'
 import { useDispatch, useSelector } from 'react-redux'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -13,8 +14,8 @@ import { isPasswordValid } from '../../utils/password'
 import { setUser } from '../../store/slices/authSlice'
 
 const TABS = [
-  { id: 'details', label: 'Your details' },
-  { id: 'password', label: 'Password' },
+  { id: 'details', label: 'Your details', icon: User },
+  { id: 'password', label: 'Password', icon: Lock },
 ]
 
 export default function Profile() {
@@ -125,8 +126,18 @@ export default function Profile() {
   return (
     <div className="mx-auto max-w-2xl px-8 py-10">
       <div className="rounded-3xl bg-surface p-6 sm:p-8 [&_input]:bg-canvas [&_select]:bg-canvas">
-      <h1 className="font-display text-4xl font-bold text-primary">Profile</h1>
-      <p className="mt-2 text-muted">Your details and your password.</p>
+      <div className="flex items-center gap-4">
+        <span
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-canvas text-primary"
+          aria-hidden="true"
+        >
+          <UserRound size={28} />
+        </span>
+        <div>
+          <h1 className="font-display text-4xl font-bold text-primary">Profile</h1>
+          <p className="text-muted">Your details and your password.</p>
+        </div>
+      </div>
 
       <div className="mt-6">
         <Tabs

@@ -1,15 +1,29 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { useSelector } from 'react-redux'
-import { LogOut } from 'lucide-react'
+import { CircleUser, LogOut } from 'lucide-react'
 import { publicLinks, appLinks } from '../../constants/navLinks'
 import { logoutUser } from '../../services/authService'
 import NotificationsPopover from './NotificationsPopover'
+import AvocadoIcon from '../common/AvocadoIcon'
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2.5 font-display text-2xl font-bold text-primary">
-      <span className="h-3.5 w-3.5 rounded-full bg-accent" aria-hidden="true" />
-      AvoSwap
+    <Link
+      to="/"
+      aria-label="AvoSwap"
+      className="flex h-11 items-center gap-2.5 rounded-full bg-surface py-1 pl-1 pr-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <span
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-canvas"
+        aria-hidden="true"
+      >
+        <AvocadoIcon variant="dark" width={15} />
+      </span>
+      <span
+        className="text-[17px] font-medium tracking-[0.12em] text-primary"
+        aria-hidden="true"
+      >
+        avoswap
+      </span>
     </Link>
   )
 }
@@ -35,7 +49,6 @@ function MenuLinks({ links, className = '' }) {
 }
 
 export default function Navbar({ variant = 'public' }) {
-  const user = useSelector((state) => state.auth.user)
   const navigate = useNavigate()
 
   async function handleLogout() {
@@ -62,17 +75,10 @@ export default function Navbar({ variant = 'public' }) {
           <Link
             to="/profile"
             aria-label="Profile"
-            className="flex h-11 items-center gap-2.5 rounded-full bg-surface pl-1 pr-5 transition hover:bg-surface/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            title="Profile"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-primary transition hover:bg-surface/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <span
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/60 text-sm font-semibold text-primary"
-              aria-hidden="true"
-            >
-              {user?.name?.charAt(0).toUpperCase()}
-            </span>
-            <span className="hidden max-w-32 truncate text-sm font-semibold text-ink sm:block">
-              {user?.name}
-            </span>
+            <CircleUser size={20} aria-hidden="true" />
           </Link>
 
           <button

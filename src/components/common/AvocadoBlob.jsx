@@ -3,6 +3,7 @@ import AvocadoIcon from './AvocadoIcon'
 const sizes = {
   md: { box: 'h-[340px] w-[360px]', avocado: 150 },
   lg: { box: 'h-[420px] w-[440px]', avocado: 190 },
+  xl: { box: 'h-[500px] w-[520px]', avocado: 240 },
 }
 
 export default function AvocadoBlob({ size = 'md' }) {
@@ -17,4 +18,4 @@ export default function AvocadoBlob({ size = 'md' }) {
       <AvocadoIcon variant="dark" width={config.avocado} />
     </div>
   )
-}
+}

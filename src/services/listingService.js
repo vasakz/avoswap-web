@@ -20,7 +20,10 @@ export async function createListing({
   quantity,
   neighborhood,
   photo,
+  lat,
+  lng,
 }) {
+  const hasPin = typeof lat === 'number' && typeof lng === 'number'
   const ref = await addDoc(collection(db, 'listings'), {
     ownerId,
     ownerName,
@@ -28,6 +31,7 @@ export async function createListing({
     quantity,
     neighborhood,
     photo: photo ?? null,
+    ...(hasPin ? { lat, lng } : {}),
     status: 'open',
     createdAt: serverTimestamp(),
   })
@@ -55,6 +59,52 @@ export async function getMyOpenListings(uid) {
 export async function getListing(listingId) {
   const snapshot = await getDoc(doc(db, 'listings', listingId))
   return snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null
+}
+
+export class ListingError extends Error {
+  constructor(code, message) {
+    super(message)
+    this.code = code
+  }
+}
+
+async function countPendingSwaps(listing, uid) {
+  const [incoming, outgoing] = await Promise.all([
+    getDocs(
+      query(
+        collection(db, 'swaps'),
+        where('toUid', '==', uid),
+        where('requestedListingId', '==', listing.id),
+        where('status', '==', 'pending'),
+      ),
+    ),
+    getDocs(
+      query(
+        collection(db, 'swaps'),
+        where('fromUid', '==', uid),
+        where('offeredListingId', '==', listing.id),
+        where('status', '==', 'pending'),
+      ),
+    ),
+  ])
+  return incoming.size + outgoing.size
+}
+
+export async function hasPendingSwaps(listing, uid) {
+  return (await countPendingSwaps(listing, uid)) > 0
+}
+
+// Editing is blocked while requests are pending, so nobody accepts a swap based on
+// ripeness or quantity that has since changed.
+export async function updateListing(listing, uid, { ripeness, quantity, photo }) {
+  if (await hasPendingSwaps(listing, uid)) {
+    throw new ListingError('has-pending', 'This listing has pending requests.')
+  }
+  await updateDoc(doc(db, 'listings', listing.id), {
+    ripeness,
+    quantity,
+    photo: photo ?? null,
+  })
 }
 
 export async function markListingMatched(listingId) {

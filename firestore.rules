@@ -15,6 +15,10 @@ service cloud.firestore {
       return value == null || (value is string && value.size() < 700000);
     }
 
+    function validCoord(value, min, max) {
+      return value == null || (value is number && value >= min && value <= max);
+    }
+
     function changedOnly(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
@@ -32,13 +36,16 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
 
       allow update: if isUser(uid)
-        && changedOnly(['name', 'neighborhood', 'radius'])
+        && changedOnly(['name', 'neighborhood', 'radius', 'lat', 'lng'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 80
-        && request.resource.data.neighborhood is string;
+        && request.resource.data.neighborhood is string
+        && validCoord(request.resource.data.get('lat', null), 40.7, 41.4)
+        && validCoord(request.resource.data.get('lng', null), 28.9, 29.9)
+        && (request.resource.data.get('lat', null) == null) == (request.resource.data.get('lng', null) == null);
 
-      allow delete: if false;
+      allow delete: if isUser(uid);
     }
 
     // ---------- listings ----------
@@ -46,7 +53,7 @@ service cloud.firestore {
       allow read: if signedIn();
 
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['ownerId', 'ownerName', 'ripeness', 'quantity', 'neighborhood', 'photo', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['ownerId', 'ownerName', 'ripeness', 'quantity', 'neighborhood', 'photo', 'lat', 'lng', 'status', 'createdAt'])
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.status == 'open'
         && request.resource.data.ripeness in ['unripe', 'ready', 'very-ripe']
@@ -56,13 +63,29 @@ service cloud.firestore {
         && request.resource.data.neighborhood is string
         && request.resource.data.neighborhood.size() > 0
         && validPhoto(request.resource.data.photo)
+        && validCoord(request.resource.data.get('lat', null), 40.7, 41.4)
+        && validCoord(request.resource.data.get('lng', null), 28.9, 29.9)
+        && (request.resource.data.get('lat', null) == null) == (request.resource.data.get('lng', null) == null)
         && request.resource.data.createdAt == request.time;
 
       allow update: if isUser(resource.data.ownerId)
-        && changedOnly(['status'])
         && (
-          request.resource.data.status in ['open', 'matched']
-          || (request.resource.data.status == 'removed' && resource.data.status == 'open')
+          (
+            changedOnly(['status'])
+            && (
+              request.resource.data.status in ['open', 'matched']
+              || (request.resource.data.status == 'removed' && resource.data.status == 'open')
+            )
+          )
+          || (
+            resource.data.status == 'open'
+            && changedOnly(['ripeness', 'quantity', 'photo'])
+            && request.resource.data.ripeness in ['unripe', 'ready', 'very-ripe']
+            && request.resource.data.quantity is int
+            && request.resource.data.quantity >= 1
+            && request.resource.data.quantity <= 10
+            && validPhoto(request.resource.data.photo)
+          )
         );
 
       allow delete: if false;

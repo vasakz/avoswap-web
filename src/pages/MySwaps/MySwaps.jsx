@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ChevronDown } from 'lucide-react'
 import { useSelector } from 'react-redux'
 import Button from '../../components/ui/Button'
-import Card from '../../components/ui/Card'
 import AvocadoTray from '../../components/common/AvocadoTray'
 import Tabs from '../../components/ui/Tabs'
 import MyListings from './MyListings'
@@ -62,92 +62,120 @@ async function syncMyMatchedListings(list, uid) {
   )
 }
 
-function SwapCard({ swap, uid, busy, onAccept, onDecline, onCancel }) {
+function SwapRow({ swap, uid, busy, open, first, onToggle, onAccept, onDecline, onCancel }) {
   const incoming = swap.toUid === uid
   const otherName = incoming ? swap.fromName : swap.toName
-  const theyGive = incoming
-    ? describe(swap.offeredRipeness, swap.offeredQuantity)
-    : describe(swap.requestedRipeness, swap.requestedQuantity)
-  const youGive = incoming
-    ? describe(swap.requestedRipeness, swap.requestedQuantity)
-    : describe(swap.offeredRipeness, swap.offeredQuantity)
+  const theyGiveRipeness = incoming ? swap.offeredRipeness : swap.requestedRipeness
+  const youGiveRipeness = incoming ? swap.requestedRipeness : swap.offeredRipeness
+  const theyGive = describe(theyGiveRipeness, incoming ? swap.offeredQuantity : swap.requestedQuantity)
+  const youGive = describe(youGiveRipeness, incoming ? swap.requestedQuantity : swap.offeredQuantity)
   const myRating = incoming ? swap.toRating : swap.fromRating
+  const needsReply = swap.status === 'pending' && incoming
+  const statusText = needsReply ? 'Needs your reply' : (statusLabels[swap.status] ?? swap.status)
+  const statusClass = needsReply ? 'bg-accent text-white' : statusStyles[swap.status]
+  const detailsId = `swap-details-${swap.id}`
 
   return (
-    <Card className="space-y-4">
-      <div className="flex items-start justify-between gap-4">
+    <div className={first ? '' : 'border-t border-primary/15'}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={detailsId}
+        onClick={onToggle}
+        className="flex w-full items-center gap-4 px-5 py-4 text-left transition hover:bg-white/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+      >
+        <span
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/50 font-semibold text-primary"
+          aria-hidden="true"
+        >
+          {otherName?.charAt(0).toUpperCase()}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold text-ink">
+            {incoming ? otherName : `To ${otherName}`}
+          </span>
+          <span className="block truncate text-sm text-muted">
+            They give {getRipenessLabel(theyGiveRipeness)} · You give{' '}
+            {getRipenessLabel(youGiveRipeness)}
+          </span>
+        </span>
+        <span
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${statusClass}`}
+        >
+          {statusText}
+        </span>
+        <ChevronDown
+          size={18}
+          aria-hidden="true"
+          className={`shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      <div id={detailsId} hidden={!open} className="space-y-4 px-5 pb-5 sm:pl-[76px]">
         <div>
-          <h3 className="text-xl font-bold text-ink">
-            {incoming ? `${otherName} wants to swap` : `Request to ${otherName}`}
-          </h3>
           <p className="text-muted">They give: {theyGive}</p>
           <p className="text-muted">You give: {youGive}</p>
         </div>
-        <span
-          className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold ${statusStyles[swap.status]}`}
+
+        <Link
+          to={`/swaps/${swap.id}`}
+          className="inline-block font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          {statusLabels[swap.status] ?? swap.status}
-        </span>
-      </div>
+          View details and photos ›
+        </Link>
 
-      <Link
-        to={`/swaps/${swap.id}`}
-        className="inline-block font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      >
-        View details and photos ›
-      </Link>
+        {needsReply && (
+          <div className="flex flex-wrap gap-3">
+            <Button size="md" onClick={onAccept} disabled={busy}>
+              Accept
+            </Button>
+            <Button size="md" variant="light" onClick={onDecline} disabled={busy}>
+              Decline
+            </Button>
+          </div>
+        )}
 
-      {swap.status === 'pending' && incoming && (
-        <div className="flex flex-wrap gap-3">
-          <Button size="md" onClick={onAccept} disabled={busy}>
-            Accept
+        {swap.status === 'pending' && !incoming && (
+          <Button size="md" variant="light" onClick={onCancel} disabled={busy}>
+            Cancel request
           </Button>
-          <Button size="md" variant="light" onClick={onDecline} disabled={busy}>
-            Decline
-          </Button>
-        </div>
-      )}
+        )}
 
-      {swap.status === 'pending' && !incoming && (
-        <Button size="md" variant="light" onClick={onCancel} disabled={busy}>
-          Cancel request
-        </Button>
-      )}
-
-      {swap.status === 'accepted' && (
-        <div className="space-y-3">
-          {swap.meetingSpot ? (
-            <p className="font-semibold text-primary">
-              Meet-up: {getSpotLabel(swap.meetingSpot)} · {getTimeLabel(swap.meetingTime)}
-            </p>
-          ) : (
-            <p className="text-muted">No meeting point yet.</p>
-          )}
-          <Link
-            to={`/meetup/${swap.id}`}
-            className="inline-flex min-h-12 items-center rounded-full bg-primary px-8 font-semibold text-white transition hover:bg-primary/90"
-          >
-            {swap.meetingSpot ? 'View meet-up' : 'Plan meet-up'}
-          </Link>
-        </div>
-      )}
-
-      {swap.status === 'completed' && (
-        <div className="space-y-3">
-          <p className="font-semibold text-primary">Swap completed.</p>
-          {myRating ? (
-            <p className="text-muted">You rated this avocado {myRating} of 5.</p>
-          ) : (
+        {swap.status === 'accepted' && (
+          <div className="space-y-3">
+            {swap.meetingSpot ? (
+              <p className="font-semibold text-primary">
+                Meet-up: {getSpotLabel(swap.meetingSpot)} · {getTimeLabel(swap.meetingTime)}
+              </p>
+            ) : (
+              <p className="text-muted">No meeting point yet.</p>
+            )}
             <Link
-              to={`/rate/${swap.id}`}
+              to={`/meetup/${swap.id}`}
               className="inline-flex min-h-12 items-center rounded-full bg-primary px-8 font-semibold text-white transition hover:bg-primary/90"
             >
-              Rate avocado
+              {swap.meetingSpot ? 'View meet-up' : 'Plan meet-up'}
             </Link>
-          )}
-        </div>
-      )}
-    </Card>
+          </div>
+        )}
+
+        {swap.status === 'completed' && (
+          <div className="space-y-3">
+            <p className="font-semibold text-primary">Swap completed.</p>
+            {myRating ? (
+              <p className="text-muted">You rated this avocado {myRating} of 5.</p>
+            ) : (
+              <Link
+                to={`/rate/${swap.id}`}
+                className="inline-flex min-h-12 items-center rounded-full bg-primary px-8 font-semibold text-white transition hover:bg-primary/90"
+              >
+                Rate avocado
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -164,6 +192,7 @@ export default function MySwaps() {
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
   const [busyId, setBusyId] = useState(null)
+  const [openId, setOpenId] = useState(null)
   const [searchParams, setSearchParams] = useSearchParams()
   const requested = searchParams.get('tab')
   const activeTab = TABS.some((tab) => tab.id === requested) ? requested : 'incoming'
@@ -216,17 +245,24 @@ export default function MySwaps() {
 
   function renderList(list, emptyText) {
     if (list.length === 0) return <p className="text-muted">{emptyText}</p>
-    return list.map((swap) => (
-      <SwapCard
-        key={swap.id}
-        swap={swap}
-        uid={user.uid}
-        busy={busyId === swap.id}
-        onAccept={() => runAction(swap, () => respondToSwap(swap, true))}
-        onDecline={() => runAction(swap, () => respondToSwap(swap, false))}
-        onCancel={() => runAction(swap, () => cancelSwap(swap))}
-      />
-    ))
+    return (
+      <div className="overflow-hidden rounded-3xl bg-surface">
+        {list.map((swap, index) => (
+          <SwapRow
+            key={swap.id}
+            swap={swap}
+            uid={user.uid}
+            busy={busyId === swap.id}
+            open={openId === swap.id}
+            first={index === 0}
+            onToggle={() => setOpenId(openId === swap.id ? null : swap.id)}
+            onAccept={() => runAction(swap, () => respondToSwap(swap, true))}
+            onDecline={() => runAction(swap, () => respondToSwap(swap, false))}
+            onCancel={() => runAction(swap, () => cancelSwap(swap))}
+          />
+        ))}
+      </div>
+    )
   }
 
   const showSwapTabs = activeTab !== 'listings'

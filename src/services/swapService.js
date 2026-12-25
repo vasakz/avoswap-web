@@ -115,6 +115,7 @@ async function declineOtherPendingRequests(swap) {
   const others = await getDocs(
     query(
       collection(db, 'swaps'),
+      where('toUid', '==', swap.toUid),
       where('requestedListingId', '==', swap.requestedListingId),
       where('status', '==', 'pending'),
     ),

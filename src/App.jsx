@@ -6,6 +6,7 @@ import NotFound from './pages/NotFound/NotFound'
 import Landing from './pages/Landing/Landing'
 import Register from './pages/Auth/Register/Register'
 import Login from './pages/Auth/Login/Login'
+import ForgotPassword from './pages/Auth/ForgotPassword/ForgotPassword'
 import Home from './pages/Home/Home'
 import AddListing from './pages/AddListing/AddListing'
 import Nearby from './pages/Nearby/Nearby'
@@ -39,6 +40,7 @@ export default function App() {
         <Route element={<GuestRoute />}>
           <Route path="/signup" element={<Register />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
         </Route>
 
         <Route element={<ProtectedRoute />}>
@@ -59,4 +61,4 @@ export default function App() {
       </Route>
     </Routes>
   )
-}
+}

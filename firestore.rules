@@ -60,7 +60,10 @@ service cloud.firestore {
 
       allow update: if isUser(resource.data.ownerId)
         && changedOnly(['status'])
-        && request.resource.data.status in ['open', 'matched'];
+        && (
+          request.resource.data.status in ['open', 'matched']
+          || (request.resource.data.status == 'removed' && resource.data.status == 'open')
+        );
 
       allow delete: if false;
     }

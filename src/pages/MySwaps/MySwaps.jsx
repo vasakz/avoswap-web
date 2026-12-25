@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
@@ -150,6 +150,67 @@ function SwapCard({ swap, uid, busy, onAccept, onDecline, onCancel }) {
   )
 }
 
+const TABS = [
+  { id: 'incoming', label: 'Requests for you' },
+  { id: 'outgoing', label: 'Your requests' },
+  { id: 'listings', label: 'Your listings' },
+]
+
+function TabBar({ active, onChange, badges }) {
+  function handleKeyDown(event, index) {
+    let next = null
+    if (event.key === 'ArrowRight') next = (index + 1) % TABS.length
+    if (event.key === 'ArrowLeft') next = (index - 1 + TABS.length) % TABS.length
+    if (event.key === 'Home') next = 0
+    if (event.key === 'End') next = TABS.length - 1
+    if (next === null) return
+    event.preventDefault()
+    onChange(TABS[next].id)
+    document.getElementById(`tab-${TABS[next].id}`)?.focus()
+  }
+
+  return (
+    <div
+      role="tablist"
+      aria-label="My swaps"
+      className="inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-surface p-1"
+    >
+      {TABS.map((tab, index) => {
+        const selected = tab.id === active
+        const badge = badges[tab.id] ?? 0
+        return (
+          <button
+            key={tab.id}
+            id={`tab-${tab.id}`}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            aria-controls={`panel-${tab.id}`}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(tab.id)}
+            onKeyDown={(event) => handleKeyDown(event, index)}
+            className={`flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              selected ? 'bg-primary font-semibold text-white' : 'text-muted hover:text-ink'
+            }`}
+          >
+            {tab.label}
+            {badge > 0 && (
+              <span
+                className={`min-w-6 rounded-full px-2 py-0.5 text-xs font-bold ${
+                  selected ? 'bg-white text-primary' : 'bg-accent text-primary'
+                }`}
+              >
+                {badge}
+                <span className="sr-only"> waiting for your reply</span>
+              </span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 export default function MySwaps() {
   const user = useSelector((state) => state.auth.user)
   const [swaps, setSwaps] = useState([])
@@ -157,6 +218,13 @@ export default function MySwaps() {
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
   const [busyId, setBusyId] = useState(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requested = searchParams.get('tab')
+  const activeTab = TABS.some((tab) => tab.id === requested) ? requested : 'incoming'
+
+  function changeTab(id) {
+    setSearchParams(id === 'incoming' ? {} : { tab: id }, { replace: true })
+  }
 
   const load = useCallback(async () => {
     try {
@@ -194,6 +262,8 @@ export default function MySwaps() {
   const incoming = swaps.filter((swap) => swap.toUid === user.uid)
   const outgoing = swaps.filter((swap) => swap.fromUid === user.uid)
 
+  const waitingForYou = incoming.filter((swap) => swap.status === 'pending').length
+
   const completed = swaps.filter((swap) => swap.status === 'completed')
   const saved = completed.filter((swap) => isRipe(givenRipeness(swap, user.uid))).length
   const shared = completed.length - saved
@@ -213,16 +283,27 @@ export default function MySwaps() {
     ))
   }
 
+  const showSwapTabs = activeTab !== 'listings'
+
   return (
     <div className="mx-auto max-w-6xl px-8 py-10">
       <h1 className="font-display text-4xl font-bold text-primary">My swaps</h1>
-      <p className="mt-2 text-muted">Requests you received and requests you sent.</p>
+      <p className="mt-2 text-muted">Your requests and your listings in one place.</p>
+
+      <div className="mt-6">
+        <TabBar active={activeTab} onChange={changeTab} badges={{ incoming: waitingForYou }} />
+      </div>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div>
-          {loading && <p className="text-muted">Loading swaps…</p>}
+        <div
+          role="tabpanel"
+          id={`panel-${activeTab}`}
+          aria-labelledby={`tab-${activeTab}`}
+          className="space-y-4"
+        >
+          {showSwapTabs && loading && <p className="text-muted">Loading swaps…</p>}
 
-          {error && (
+          {showSwapTabs && error && (
             <p role="alert" className="text-red-700">
               {error}
             </p>
@@ -234,31 +315,13 @@ export default function MySwaps() {
             </p>
           )}
 
-          {!loading && !error && (
-            <div className="space-y-10">
-              <section aria-labelledby="incoming-heading" className="space-y-4">
-                <h2
-                  id="incoming-heading"
-                  className="font-display text-2xl font-bold text-primary"
-                >
-                  Requests for you
-                </h2>
-                {renderList(incoming, 'No requests yet.')}
-              </section>
+          {showSwapTabs && !loading && !error && activeTab === 'incoming' &&
+            renderList(incoming, 'No requests yet.')}
 
-              <section aria-labelledby="outgoing-heading" className="space-y-4">
-                <h2
-                  id="outgoing-heading"
-                  className="font-display text-2xl font-bold text-primary"
-                >
-                  Your requests
-                </h2>
-                {renderList(outgoing, 'You haven’t sent any requests yet.')}
-              </section>
+          {showSwapTabs && !loading && !error && activeTab === 'outgoing' &&
+            renderList(outgoing, 'You haven’t sent any requests yet.')}
 
-              <MyListings user={user} onRemoved={load} />
-            </div>
-          )}
+          {activeTab === 'listings' && <MyListings user={user} onRemoved={load} />}
         </div>
 
         <aside className="lg:sticky lg:top-6 lg:self-start">
@@ -267,4 +330,4 @@ export default function MySwaps() {
       </div>
     </div>
   )
-}
+}

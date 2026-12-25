@@ -9,6 +9,7 @@ import { getRipenessLabel, isRipe } from '../../constants/ripeness'
 import { formatQuantity } from '../../utils/format'
 import { distanceKm } from '../../utils/geo'
 import SwapRequestPanel from './SwapRequestPanel'
+import ListingDetails from './ListingDetails'
 import NearbyMap from './NearbyMap'
 
 const haveOptions = [
@@ -66,6 +67,13 @@ export default function Nearby() {
     }
     loadData()
   }, [user.uid])
+
+  useEffect(() => {
+    if (!selectedId) return
+    document
+      .getElementById(`listing-${selectedId}`)
+      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [selectedId])
 
   const rangeKm = rangeOptions.find((option) => option.value === range).km
   const userDistrict = profile?.neighborhood
@@ -128,7 +136,7 @@ export default function Nearby() {
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)_380px]">
-        <div className="flex flex-col gap-3" aria-live="polite">
+        <div className="flex flex-col gap-3">
           {loading && <p className="text-muted">Loading listings…</p>}
 
           {error && (
@@ -141,18 +149,24 @@ export default function Nearby() {
             <p className="text-muted">No matching listings yet. Check back soon.</p>
           )}
 
-          {matches.map((listing) => (
-            <ListRow
-              key={listing.id}
-              title={listing.ownerName}
-              subtitle={`${getRipenessLabel(listing.ripeness)} · ${formatQuantity(
-                listing.quantity,
-              )} · ${locationText(listing)}`}
-              image={listing.photo || undefined}
-              selected={selectedId === listing.id}
-              onClick={() => setSelectedId(listing.id)}
-            />
-          ))}
+          {matches.map((listing) => {
+            const isOpen = selectedId === listing.id
+            return (
+              <div key={listing.id} id={`listing-${listing.id}`} className="flex flex-col gap-2">
+                <ListRow
+                  title={listing.ownerName}
+                  subtitle={`${getRipenessLabel(listing.ripeness)} · ${formatQuantity(
+                    listing.quantity,
+                  )} · ${locationText(listing)}`}
+                  image={listing.photo || undefined}
+                  expanded={isOpen}
+                  controls={`details-${listing.id}`}
+                  onClick={() => setSelectedId(isOpen ? null : listing.id)}
+                />
+                {isOpen && <ListingDetails id={`details-${listing.id}`} listing={listing} />}
+              </div>
+            )
+          })}
         </div>
 
         <NearbyMap
@@ -182,4 +196,4 @@ export default function Nearby() {
       </div>
     </div>
   )
-}
+}

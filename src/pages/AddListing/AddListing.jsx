@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import { ImagePlus } from 'lucide-react'
@@ -6,9 +6,9 @@ import Button from '../../components/ui/Button'
 import Chip from '../../components/ui/Chip'
 import Card from '../../components/ui/Card'
 import ListRow from '../../components/ui/ListRow'
+import ImageCropper from '../../components/ui/ImageCropper'
 import { ripenessOptions, getRipenessLabel } from '../../constants/ripeness'
 import { formatQuantity } from '../../utils/format'
-import { resizeImageToDataUrl } from '../../utils/image'
 import { getUserProfile } from '../../services/userService'
 import { createListing } from '../../services/listingService'
 
@@ -20,6 +20,9 @@ export default function AddListing() {
   const [quantity, setQuantity] = useState(1)
   const [photo, setPhoto] = useState('')
   const [photoError, setPhotoError] = useState('')
+  const [cropSrc, setCropSrc] = useState('')
+  const [cropping, setCropping] = useState(false)
+  const cropSrcRef = useRef('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -35,17 +38,50 @@ export default function AddListing() {
     loadProfile()
   }, [user.uid])
 
-  async function handlePhoto(e) {
+  useEffect(() => {
+    return () => {
+      if (cropSrcRef.current) URL.revokeObjectURL(cropSrcRef.current)
+    }
+  }, [])
+
+  function replaceCropSource(url) {
+    if (cropSrcRef.current) URL.revokeObjectURL(cropSrcRef.current)
+    cropSrcRef.current = url
+    setCropSrc(url)
+  }
+
+  function handlePhoto(e) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
     setPhotoError('')
-    try {
-      setPhoto(await resizeImageToDataUrl(file))
-    } catch (err) {
-      console.error(err)
-      setPhotoError('Could not read this image. Please choose another photo.')
+    if (!file.type.startsWith('image/')) {
+      setPhotoError('Please choose an image file.')
+      return
     }
+    replaceCropSource(URL.createObjectURL(file))
+    setCropping(true)
+  }
+
+  function handleCropApply(dataUrl) {
+    setPhoto(dataUrl)
+    setCropping(false)
+  }
+
+  function handleCropCancel() {
+    setCropping(false)
+    if (!photo) replaceCropSource('')
+  }
+
+  function handleCropError() {
+    setCropping(false)
+    replaceCropSource('')
+    setPhotoError('Could not read this image. Please choose another photo.')
+  }
+
+  function handleRemovePhoto() {
+    setPhoto('')
+    replaceCropSource('')
   }
 
   async function handleSubmit(e) {
@@ -87,7 +123,7 @@ export default function AddListing() {
               <img
                 src={photo}
                 alt="Preview of your avocado"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             ) : (
               <span className="flex flex-col items-center gap-2">
@@ -105,9 +141,21 @@ export default function AddListing() {
           </label>
           <p className="mt-2 pl-2 text-sm text-muted">
             {photo
-              ? 'Select the photo again to change it.'
-              : 'A clear photo in daylight helps neighbors judge ripeness.'}
+              ? 'Select the photo again to choose a different one.'
+              : 'A clear photo in daylight helps neighbors judge ripeness. You can crop it yourself.'}
           </p>
+          {photo && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {cropSrc && (
+                <Button variant="secondary" size="md" onClick={() => setCropping(true)}>
+                  Crop again
+                </Button>
+              )}
+              <Button variant="secondary" size="md" onClick={handleRemovePhoto}>
+                Remove photo
+              </Button>
+            </div>
+          )}
           {photoError && (
             <p role="alert" className="mt-1 pl-2 text-sm text-red-700">
               {photoError}
@@ -183,6 +231,15 @@ export default function AddListing() {
           </div>
         </Card>
       </aside>
+
+      {cropping && cropSrc && (
+        <ImageCropper
+          src={cropSrc}
+          onApply={handleCropApply}
+          onCancel={handleCropCancel}
+          onError={handleCropError}
+        />
+      )}
     </div>
   )
-}
+}

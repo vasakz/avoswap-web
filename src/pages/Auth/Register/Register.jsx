@@ -5,10 +5,12 @@ import Input from '../../../components/ui/Input'
 import Select from '../../../components/ui/Select'
 import Button from '../../../components/ui/Button'
 import Chip from '../../../components/ui/Chip'
+import PasswordRules from '../../../components/ui/PasswordRules'
 import AuthSidePanel from '../../../components/common/AuthSidePanel'
 import { districts } from '../../../constants/districts'
 import { registerUser, getAuthErrorMessage } from '../../../services/authService'
 import { setUser } from '../../../store/slices/authSlice'
+import { isPasswordValid } from '../../../utils/password'
 
 const radiusOptions = [
   { label: '500 m', value: 500 },
@@ -39,7 +41,7 @@ export default function Register() {
     if (!form.name.trim()) next.name = 'Name is required'
     if (!form.email.trim()) next.email = 'Email is required'
     else if (!/^\S+@\S+\.\S+$/.test(form.email)) next.email = 'Please enter a valid email address'
-    if (form.password.length < 6) next.password = 'Password should be at least 6 characters'
+    if (!isPasswordValid(form.password)) next.password = 'Password does not meet all the rules below'
     if (!form.neighborhood) next.neighborhood = 'Please select your district'
     return next
   }
@@ -105,16 +107,19 @@ export default function Register() {
             autoComplete="email"
             error={errors.email}
           />
-          <Input
-            label="Password"
-            name="password"
-            type="password"
-            value={form.password}
-            onChange={handleChange}
-            placeholder="At least 6 characters"
-            autoComplete="new-password"
-            error={errors.password}
-          />
+          <div className="flex flex-col gap-3">
+            <Input
+              label="Password"
+              name="password"
+              type="password"
+              value={form.password}
+              onChange={handleChange}
+              placeholder="Create a password"
+              autoComplete="new-password"
+              error={errors.password}
+            />
+            <PasswordRules value={form.password} />
+          </div>
           <Select
             label="District (Istanbul, Anatolian side)"
             name="neighborhood"
@@ -160,4 +165,4 @@ export default function Register() {
       </section>
     </div>
   )
-}
+}

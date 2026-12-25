@@ -61,7 +61,10 @@ export function getAuthErrorMessage(error) {
     case 'auth/invalid-email':
       return 'Please enter a valid email address.'
     case 'auth/weak-password':
-      return 'Password should be at least 6 characters.'
+    case 'auth/password-does-not-meet-requirements':
+      return 'Password must be at least 8 characters and include a lowercase letter, an uppercase letter and a number.'
+    case 'auth/network-request-failed':
+      return 'Network error. Please check your connection and try again.'
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
@@ -71,4 +74,4 @@ export function getAuthErrorMessage(error) {
     default:
       return 'Something went wrong. Please try again.'
   }
-}
+}

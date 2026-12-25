@@ -1,15 +1,21 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import Button from '../../components/ui/Button'
-import Card from '../../components/ui/Card'
 import Input from '../../components/ui/Input'
 import PasswordRules from '../../components/ui/PasswordRules'
 import Select from '../../components/ui/Select'
+import Tabs from '../../components/ui/Tabs'
 import { districts } from '../../constants/districts'
 import { getUserProfile, updateUserProfile } from '../../services/userService'
 import { changePassword, getAuthErrorMessage } from '../../services/authService'
 import { isPasswordValid } from '../../utils/password'
 import { setUser } from '../../store/slices/authSlice'
+
+const TABS = [
+  { id: 'details', label: 'Your details' },
+  { id: 'password', label: 'Password' },
+]
 
 export default function Profile() {
   const dispatch = useDispatch()
@@ -20,6 +26,13 @@ export default function Profile() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState('idle')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requested = searchParams.get('tab')
+  const activeTab = TABS.some((tab) => tab.id === requested) ? requested : 'details'
+
+  function changeTab(id) {
+    setSearchParams(id === 'details' ? {} : { tab: id }, { replace: true })
+  }
 
   const [passwords, setPasswords] = useState({ current: '', next: '' })
   const [passwordErrors, setPasswordErrors] = useState({})
@@ -111,10 +124,34 @@ export default function Profile() {
 
   return (
     <div className="mx-auto max-w-2xl px-8 py-10">
+      <div className="rounded-3xl bg-surface p-6 sm:p-8 [&_input]:bg-canvas [&_select]:bg-canvas">
       <h1 className="font-display text-4xl font-bold text-primary">Profile</h1>
-      <p className="mt-2 text-muted">Update your name and where you swap avocados.</p>
+      <p className="mt-2 text-muted">Your details and your password.</p>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-4">
+      <div className="mt-6">
+        <Tabs
+          tabs={TABS}
+          active={activeTab}
+          onChange={changeTab}
+          label="Profile"
+          idPrefix="profile"
+        />
+      </div>
+
+      <div
+        role="tabpanel"
+        id={`profile-panel-${activeTab}`}
+        aria-labelledby={`profile-tab-${activeTab}`}
+        className="mt-8 space-y-5"
+      >
+      {activeTab === 'details' && (
+        <>
+      <div>
+        <h2 className="font-display text-2xl font-bold text-primary">Your details</h2>
+        <p className="text-sm text-muted">Update your name and where you swap avocados.</p>
+      </div>
+
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <Input label="Email" value={user.email ?? ''} readOnly disabled />
         <Input
           label="Name"
@@ -153,18 +190,23 @@ export default function Profile() {
         </Button>
       </form>
 
-      <Card className="mt-10">
-        <p className="text-muted">
+      <div className="rounded-3xl bg-canvas p-4">
+        <p className="text-sm text-muted">
           Your existing listings keep the district they were posted from. New listings use the
           district saved here.
         </p>
-      </Card>
+      </div>
+        </>
+      )}
 
-      <form onSubmit={handlePasswordSubmit} noValidate className="mt-12 flex flex-col gap-4">
-        <div>
-          <h2 className="font-display text-2xl font-bold text-primary">Change password</h2>
-          <p className="mt-1 text-muted">Enter your current password, then choose a new one.</p>
-        </div>
+      {activeTab === 'password' && (
+        <>
+      <div>
+        <h2 className="font-display text-2xl font-bold text-primary">Password</h2>
+        <p className="text-sm text-muted">Enter your current password, then choose a new one.</p>
+      </div>
+
+      <form onSubmit={handlePasswordSubmit} noValidate className="flex flex-col gap-4">
 
         <Input
           label="Current password"
@@ -204,6 +246,10 @@ export default function Profile() {
           {changingPassword ? 'Updating…' : 'Update password'}
         </Button>
       </form>
+        </>
+      )}
+      </div>
+      </div>
     </div>
   )
 }

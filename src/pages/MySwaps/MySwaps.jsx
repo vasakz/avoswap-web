@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
 import AvocadoTray from '../../components/common/AvocadoTray'
+import Tabs from '../../components/ui/Tabs'
 import MyListings from './MyListings'
 import {
   getMySwaps,
@@ -156,61 +157,6 @@ const TABS = [
   { id: 'listings', label: 'Your listings' },
 ]
 
-function TabBar({ active, onChange, badges }) {
-  function handleKeyDown(event, index) {
-    let next = null
-    if (event.key === 'ArrowRight') next = (index + 1) % TABS.length
-    if (event.key === 'ArrowLeft') next = (index - 1 + TABS.length) % TABS.length
-    if (event.key === 'Home') next = 0
-    if (event.key === 'End') next = TABS.length - 1
-    if (next === null) return
-    event.preventDefault()
-    onChange(TABS[next].id)
-    document.getElementById(`tab-${TABS[next].id}`)?.focus()
-  }
-
-  return (
-    <div
-      role="tablist"
-      aria-label="My swaps"
-      className="inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-surface p-1"
-    >
-      {TABS.map((tab, index) => {
-        const selected = tab.id === active
-        const badge = badges[tab.id] ?? 0
-        return (
-          <button
-            key={tab.id}
-            id={`tab-${tab.id}`}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            aria-controls={`panel-${tab.id}`}
-            tabIndex={selected ? 0 : -1}
-            onClick={() => onChange(tab.id)}
-            onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-              selected ? 'bg-primary font-semibold text-white' : 'text-muted hover:text-ink'
-            }`}
-          >
-            {tab.label}
-            {badge > 0 && (
-              <span
-                className={`min-w-6 rounded-full px-2 py-0.5 text-xs font-bold ${
-                  selected ? 'bg-white text-primary' : 'bg-accent text-primary'
-                }`}
-              >
-                {badge}
-                <span className="sr-only"> waiting for your reply</span>
-              </span>
-            )}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
 export default function MySwaps() {
   const user = useSelector((state) => state.auth.user)
   const [swaps, setSwaps] = useState([])
@@ -291,14 +237,21 @@ export default function MySwaps() {
       <p className="mt-2 text-muted">Your requests and your listings in one place.</p>
 
       <div className="mt-6">
-        <TabBar active={activeTab} onChange={changeTab} badges={{ incoming: waitingForYou }} />
+        <Tabs
+          tabs={TABS}
+          active={activeTab}
+          onChange={changeTab}
+          label="My swaps"
+          idPrefix="swaps"
+          badges={{ incoming: waitingForYou }}
+        />
       </div>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div
           role="tabpanel"
-          id={`panel-${activeTab}`}
-          aria-labelledby={`tab-${activeTab}`}
+          id={`swaps-panel-${activeTab}`}
+          aria-labelledby={`swaps-tab-${activeTab}`}
           className="space-y-4"
         >
           {showSwapTabs && loading && <p className="text-muted">Loading swaps…</p>}

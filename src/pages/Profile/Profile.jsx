@@ -2,29 +2,30 @@ import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
-import Chip from '../../components/ui/Chip'
 import Input from '../../components/ui/Input'
+import PasswordRules from '../../components/ui/PasswordRules'
 import Select from '../../components/ui/Select'
 import { districts } from '../../constants/districts'
 import { getUserProfile, updateUserProfile } from '../../services/userService'
+import { changePassword, getAuthErrorMessage } from '../../services/authService'
+import { isPasswordValid } from '../../utils/password'
 import { setUser } from '../../store/slices/authSlice'
-
-const radiusOptions = [
-  { label: '500 m', value: 500 },
-  { label: '1 km', value: 1000 },
-  { label: '2 km', value: 2000 },
-]
 
 export default function Profile() {
   const dispatch = useDispatch()
   const user = useSelector((state) => state.auth.user)
   const [name, setName] = useState('')
   const [district, setDistrict] = useState('')
-  const [radius, setRadius] = useState(1000)
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState('idle')
+
+  const [passwords, setPasswords] = useState({ current: '', next: '' })
+  const [passwordErrors, setPasswordErrors] = useState({})
+  const [passwordStatus, setPasswordStatus] = useState('idle')
+  const [passwordMessage, setPasswordMessage] = useState('')
+  const [changingPassword, setChangingPassword] = useState(false)
 
   useEffect(() => {
     async function loadProfile() {
@@ -32,7 +33,6 @@ export default function Profile() {
         const profile = await getUserProfile(user.uid)
         setName(profile?.name ?? user.name ?? '')
         setDistrict(districts.includes(profile?.neighborhood) ? profile.neighborhood : '')
-        setRadius(profile?.radius ?? 1000)
       } catch (err) {
         console.error(err)
         setStatus('loadError')
@@ -58,7 +58,6 @@ export default function Profile() {
       await updateUserProfile(user.uid, {
         name: name.trim(),
         neighborhood: district,
-        radius,
       })
       dispatch(setUser({ ...user, name: name.trim() }))
       setStatus('saved')
@@ -67,6 +66,42 @@ export default function Profile() {
       setStatus('error')
     } finally {
       setSaving(false)
+    }
+  }
+
+  function handlePasswordChange(e) {
+    setPasswords({ ...passwords, [e.target.name]: e.target.value })
+  }
+
+  async function handlePasswordSubmit(e) {
+    e.preventDefault()
+    setPasswordStatus('idle')
+    setPasswordMessage('')
+
+    const next = {}
+    if (!passwords.current) next.current = 'Enter your current password'
+    if (!isPasswordValid(passwords.next)) next.next = 'Password does not meet all the rules below'
+    else if (passwords.next === passwords.current) {
+      next.next = 'The new password must be different from the current one'
+    }
+    setPasswordErrors(next)
+    if (Object.keys(next).length > 0) return
+
+    setChangingPassword(true)
+    try {
+      await changePassword(passwords.current, passwords.next)
+      setPasswords({ current: '', next: '' })
+      setPasswordStatus('saved')
+    } catch (err) {
+      console.error(err)
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') {
+        setPasswordErrors({ current: 'Current password is incorrect' })
+      } else {
+        setPasswordMessage(getAuthErrorMessage(err))
+        setPasswordStatus('error')
+      }
+    } finally {
+      setChangingPassword(false)
     }
   }
 
@@ -97,23 +132,6 @@ export default function Profile() {
           error={errors.district}
         />
 
-        <div className="flex flex-col gap-2">
-          <p id="radius-label" className="pl-2 text-sm text-muted">
-            Show swaps within
-          </p>
-          <div role="group" aria-labelledby="radius-label" className="flex gap-2">
-            {radiusOptions.map((option) => (
-              <Chip
-                key={option.value}
-                selected={radius === option.value}
-                onClick={() => setRadius(option.value)}
-              >
-                {option.label}
-              </Chip>
-            ))}
-          </div>
-        </div>
-
         {status === 'loadError' && (
           <p role="alert" className="pl-2 text-sm text-red-700">
             Could not load your profile.
@@ -141,6 +159,51 @@ export default function Profile() {
           district saved here.
         </p>
       </Card>
+
+      <form onSubmit={handlePasswordSubmit} noValidate className="mt-12 flex flex-col gap-4">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-primary">Change password</h2>
+          <p className="mt-1 text-muted">Enter your current password, then choose a new one.</p>
+        </div>
+
+        <Input
+          label="Current password"
+          name="current"
+          type="password"
+          value={passwords.current}
+          onChange={handlePasswordChange}
+          autoComplete="current-password"
+          error={passwordErrors.current}
+        />
+
+        <div className="flex flex-col gap-3">
+          <Input
+            label="New password"
+            name="next"
+            type="password"
+            value={passwords.next}
+            onChange={handlePasswordChange}
+            autoComplete="new-password"
+            error={passwordErrors.next}
+          />
+          <PasswordRules value={passwords.next} />
+        </div>
+
+        {passwordStatus === 'error' && (
+          <p role="alert" className="pl-2 text-sm text-red-700">
+            {passwordMessage}
+          </p>
+        )}
+        {passwordStatus === 'saved' && (
+          <p role="status" className="pl-2 font-semibold text-primary">
+            Password updated.
+          </p>
+        )}
+
+        <Button type="submit" variant="secondary" disabled={changingPassword} className="self-start px-12">
+          {changingPassword ? 'Updating…' : 'Update password'}
+        </Button>
+      </form>
     </div>
   )
 }

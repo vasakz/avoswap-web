@@ -8,8 +8,10 @@ import {
   serverTimestamp,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore'
 import { db } from './firebase'
+import { createNotification } from './notificationService'
 
 export async function createListing({
   ownerId,
@@ -57,4 +59,57 @@ export async function getListing(listingId) {
 
 export async function markListingMatched(listingId) {
   await updateDoc(doc(db, 'listings', listingId), { status: 'matched' })
+}
+
+// Soft-removes a listing: it disappears from Nearby, and pending requests that
+// involve it are declined (incoming) or cancelled (outgoing).
+export async function removeListing(listing, owner) {
+  const [incoming, outgoing] = await Promise.all([
+    getDocs(
+      query(
+        collection(db, 'swaps'),
+        where('toUid', '==', owner.uid),
+        where('requestedListingId', '==', listing.id),
+        where('status', '==', 'pending'),
+      ),
+    ),
+    getDocs(
+      query(
+        collection(db, 'swaps'),
+        where('fromUid', '==', owner.uid),
+        where('offeredListingId', '==', listing.id),
+        where('status', '==', 'pending'),
+      ),
+    ),
+  ])
+
+  const batch = writeBatch(db)
+  batch.update(doc(db, 'listings', listing.id), { status: 'removed' })
+  incoming.docs.forEach((item) => {
+    batch.update(item.ref, { status: 'declined', respondedAt: serverTimestamp() })
+  })
+  outgoing.docs.forEach((item) => {
+    batch.update(item.ref, { status: 'cancelled', respondedAt: serverTimestamp() })
+  })
+  await batch.commit()
+
+  const notices = [
+    ...incoming.docs.map((item) => ({
+      userId: item.data().fromUid,
+      fromUid: owner.uid,
+      type: 'swap-declined',
+      title: 'Swap declined',
+      text: `${owner.name} removed this avocado.`,
+      link: `/swaps/${item.id}`,
+    })),
+    ...outgoing.docs.map((item) => ({
+      userId: item.data().toUid,
+      fromUid: owner.uid,
+      type: 'swap-cancelled',
+      title: 'Request cancelled',
+      text: `${owner.name} cancelled the swap request.`,
+      link: `/swaps/${item.id}`,
+    })),
+  ]
+  await Promise.all(notices.map((notice) => createNotification(notice).catch(() => {})))
 }

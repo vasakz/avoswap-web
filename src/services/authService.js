@@ -4,6 +4,10 @@ import {
   signOut,
   updateProfile,
   deleteUser,
+  sendPasswordResetEmail,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword,
   setPersistence,
   browserLocalPersistence,
   browserSessionPersistence,
@@ -12,7 +16,7 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import { createNotification } from './notificationService'
 
-export async function registerUser({ name, email, password, neighborhood, radius }) {
+export async function registerUser({ name, email, password, neighborhood }) {
   const credential = await createUserWithEmailAndPassword(auth, email, password)
   const user = credential.user
 
@@ -23,7 +27,6 @@ export async function registerUser({ name, email, password, neighborhood, radius
       name,
       email,
       neighborhood,
-      radius,
       createdAt: serverTimestamp(),
     })
   } catch (error) {
@@ -61,6 +64,17 @@ export async function loginUser({ email, password, rememberMe }) {
   return credential.user
 }
 
+export async function sendPasswordReset(email) {
+  await sendPasswordResetEmail(auth, email)
+}
+
+export async function changePassword(currentPassword, newPassword) {
+  const user = auth.currentUser
+  const credential = EmailAuthProvider.credential(user.email, currentPassword)
+  await reauthenticateWithCredential(user, credential)
+  await updatePassword(user, newPassword)
+}
+
 export function logoutUser() {
   return signOut(auth)
 }
@@ -74,6 +88,8 @@ export function getAuthErrorMessage(error) {
     case 'auth/weak-password':
     case 'auth/password-does-not-meet-requirements':
       return 'Password must be at least 8 characters and include a lowercase letter, an uppercase letter and a number.'
+    case 'auth/requires-recent-login':
+      return 'For your security, please log in again and try once more.'
     case 'auth/network-request-failed':
       return 'Network error. Please check your connection and try again.'
     case 'auth/invalid-credential':

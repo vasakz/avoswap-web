@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
 import AvocadoTray from '../../components/common/AvocadoTray'
+import MyListings from './MyListings'
 import {
   getMySwaps,
   respondToSwap,
@@ -254,6 +255,8 @@ export default function MySwaps() {
                 </h2>
                 {renderList(outgoing, 'You haven’t sent any requests yet.')}
               </section>
+
+              <MyListings user={user} onRemoved={load} />
             </div>
           )}
         </div>

@@ -4,19 +4,12 @@ import { useDispatch } from 'react-redux'
 import Input from '../../../components/ui/Input'
 import Select from '../../../components/ui/Select'
 import Button from '../../../components/ui/Button'
-import Chip from '../../../components/ui/Chip'
 import PasswordRules from '../../../components/ui/PasswordRules'
 import AuthSidePanel from '../../../components/common/AuthSidePanel'
 import { districts } from '../../../constants/districts'
 import { registerUser, getAuthErrorMessage } from '../../../services/authService'
 import { setUser } from '../../../store/slices/authSlice'
 import { isPasswordValid } from '../../../utils/password'
-
-const radiusOptions = [
-  { label: '500 m', value: 500 },
-  { label: '1 km', value: 1000 },
-  { label: '2 km', value: 2000 },
-]
 
 export default function Register() {
   const navigate = useNavigate()
@@ -27,7 +20,6 @@ export default function Register() {
     password: '',
     neighborhood: '',
   })
-  const [radius, setRadius] = useState(1000)
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -61,7 +53,6 @@ export default function Register() {
         email: form.email.trim(),
         password: form.password,
         neighborhood: form.neighborhood,
-        radius,
       })
       dispatch(setUser({ uid: user.uid, name: user.displayName, email: user.email }))
       navigate('/home')
@@ -130,21 +121,6 @@ export default function Register() {
             error={errors.neighborhood}
           />
 
-          <div className="flex flex-col gap-2">
-            <p className="pl-2 text-sm text-muted">Show swaps within</p>
-            <div role="group" aria-label="Show swaps within" className="flex gap-2">
-              {radiusOptions.map((option) => (
-                <Chip
-                  key={option.value}
-                  selected={radius === option.value}
-                  onClick={() => setRadius(option.value)}
-                >
-                  {option.label}
-                </Chip>
-              ))}
-            </div>
-          </div>
-
           {submitError && (
             <p role="alert" className="pl-2 text-sm text-red-700">
               {submitError}
@@ -165,4 +141,4 @@ export default function Register() {
       </section>
     </div>
   )
-}
+}

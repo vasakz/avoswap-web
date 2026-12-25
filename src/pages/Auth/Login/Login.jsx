@@ -84,15 +84,23 @@ export default function Login() {
             error={errors.password}
           />
 
-          <label className="flex items-center gap-3 pl-2 text-muted">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="h-5 w-5 accent-primary"
-            />
-            Remember me
-          </label>
+          <div className="flex items-center justify-between gap-4">
+            <label className="flex items-center gap-3 pl-2 text-muted">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="h-5 w-5 accent-primary"
+              />
+              Remember me
+            </label>
+            <Link
+              to="/forgot-password"
+              className="text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              Forgot password?
+            </Link>
+          </div>
 
           {submitError && (
             <p role="alert" className="pl-2 text-sm text-red-700">
@@ -114,4 +122,4 @@ export default function Login() {
       </section>
     </div>
   )
-}
+}

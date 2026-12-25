@@ -4,7 +4,12 @@ import { useSelector } from 'react-redux'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
 import AvocadoIcon from '../../components/common/AvocadoIcon'
-import { getSwap, respondToSwap, cancelSwap } from '../../services/swapService'
+import {
+  getSwap,
+  respondToSwap,
+  cancelSwap,
+  getSwapErrorMessage,
+} from '../../services/swapService'
 import { getListing } from '../../services/listingService'
 import { getRipenessLabel, isRipe } from '../../constants/ripeness'
 import { getSpotLabel, getTimeLabel } from '../../constants/meetup'
@@ -93,7 +98,7 @@ export default function SwapDetail() {
       await load()
     } catch (err) {
       console.error(err)
-      setError('Could not update this request. Please try again.')
+      setError(getSwapErrorMessage(err, 'Could not update this request. Please try again.'))
     } finally {
       setBusy(false)
     }
@@ -251,4 +256,4 @@ export default function SwapDetail() {
       )}
     </div>
   )
-}
+}

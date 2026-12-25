@@ -6,7 +6,7 @@ import Chip from '../../components/ui/Chip'
 import ListRow from '../../components/ui/ListRow'
 import { getRipenessLabel, isRipe } from '../../constants/ripeness'
 import { formatQuantity } from '../../utils/format'
-import { createSwap } from '../../services/swapService'
+import { createSwap, getSwapErrorMessage } from '../../services/swapService'
 
 function describe(listing) {
   return `${getRipenessLabel(listing.ripeness)} · ${formatQuantity(listing.quantity)}`
@@ -18,6 +18,7 @@ export default function SwapRequestPanel({ target, myListings, user }) {
 
   const [offeredId, setOfferedId] = useState(compatible[0]?.id ?? '')
   const [status, setStatus] = useState('idle')
+  const [errorText, setErrorText] = useState('')
 
   const offered = compatible.find((item) => item.id === offeredId) ?? null
 
@@ -27,6 +28,7 @@ export default function SwapRequestPanel({ target, myListings, user }) {
 
   async function handleSend() {
     setStatus('sending')
+    setErrorText('')
     try {
       await createSwap({
         from: { uid: user.uid, name: user.name },
@@ -37,6 +39,7 @@ export default function SwapRequestPanel({ target, myListings, user }) {
       setStatus('sent')
     } catch (err) {
       console.error(err)
+      setErrorText(getSwapErrorMessage(err, 'Could not send your request. Please try again.'))
       setStatus('error')
     }
   }
@@ -90,7 +93,7 @@ export default function SwapRequestPanel({ target, myListings, user }) {
 
       {status === 'error' && (
         <p role="alert" className="text-sm text-red-700">
-          Could not send your request. Please try again.
+          {errorText}
         </p>
       )}
 
@@ -109,4 +112,4 @@ export default function SwapRequestPanel({ target, myListings, user }) {
       </Button>
     </Card>
   )
-}
+}

@@ -4,7 +4,12 @@ import { useSelector } from 'react-redux'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
 import AvocadoTray from '../../components/common/AvocadoTray'
-import { getMySwaps, respondToSwap, cancelSwap } from '../../services/swapService'
+import {
+  getMySwaps,
+  respondToSwap,
+  cancelSwap,
+  getSwapErrorMessage,
+} from '../../services/swapService'
 import { markListingMatched } from '../../services/listingService'
 import { getRipenessLabel, isRipe } from '../../constants/ripeness'
 import { getSpotLabel, getTimeLabel } from '../../constants/meetup'
@@ -34,13 +39,24 @@ function givenRipeness(swap, uid) {
   return swap.fromUid === uid ? swap.offeredRipeness : swap.requestedRipeness
 }
 
+// Listings already marked in this browser session, so opening My swaps again
+// does not repeat the same writes.
+const syncedListingIds = new Set()
+
 async function syncMyMatchedListings(list, uid) {
   const mine = list.filter(
     (swap) =>
-      (swap.status === 'accepted' || swap.status === 'completed') && swap.fromUid === uid,
+      (swap.status === 'accepted' || swap.status === 'completed') &&
+      swap.fromUid === uid &&
+      !syncedListingIds.has(swap.offeredListingId),
   )
   await Promise.all(
-    mine.map((swap) => markListingMatched(swap.offeredListingId).catch(() => {})),
+    mine.map((swap) => {
+      syncedListingIds.add(swap.offeredListingId)
+      return markListingMatched(swap.offeredListingId).catch(() => {
+        syncedListingIds.delete(swap.offeredListingId)
+      })
+    }),
   )
 }
 
@@ -167,7 +183,8 @@ export default function MySwaps() {
       await load()
     } catch (err) {
       console.error(err)
-      setActionError('Could not update this request. Please try again.')
+      setActionError(getSwapErrorMessage(err, 'Could not update this request. Please try again.'))
+      load()
     } finally {
       setBusyId(null)
     }
@@ -247,4 +264,4 @@ export default function MySwaps() {
       </div>
     </div>
   )
-}
+}

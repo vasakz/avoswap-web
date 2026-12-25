@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import Card from '../../components/ui/Card'
+import Button from '../../components/ui/Button'
 import Chip from '../../components/ui/Chip'
 import ListRow from '../../components/ui/ListRow'
 import { getOpenListings, getMyOpenListings } from '../../services/listingService'
 import { getUserProfile } from '../../services/userService'
 import { getRipenessLabel, isRipe } from '../../constants/ripeness'
 import { formatQuantity } from '../../utils/format'
-import { distanceKm } from '../../utils/geo'
+import { distanceToListing } from '../../utils/geo'
 import SwapRequestPanel from './SwapRequestPanel'
 import ListingDetails from './ListingDetails'
 import NearbyMap from './NearbyMap'
@@ -16,6 +18,8 @@ const haveOptions = [
   { value: 'ripe', label: 'I have a ripe one' },
   { value: 'unripe', label: 'I have an unripe one' },
 ]
+
+const PAGE_SIZE = 10
 
 const rangeOptions = [
   { value: 'all', label: 'Anatolian side', km: null },
@@ -44,6 +48,7 @@ export default function Nearby() {
   const [have, setHave] = useState('ripe')
   const [range, setRange] = useState('all')
   const [selectedId, setSelectedId] = useState(null)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -68,6 +73,16 @@ export default function Nearby() {
     loadData()
   }, [user.uid])
 
+  function changeHave(value) {
+    setHave(value)
+    setVisibleCount(PAGE_SIZE)
+  }
+
+  function changeRange(value) {
+    setRange(value)
+    setVisibleCount(PAGE_SIZE)
+  }
+
   useEffect(() => {
     if (!selectedId) return
     document
@@ -77,20 +92,34 @@ export default function Nearby() {
 
   const rangeKm = rangeOptions.find((option) => option.value === range).km
   const userDistrict = profile?.neighborhood
+  const hasPin = typeof profile?.lat === 'number' && typeof profile?.lng === 'number'
+  const viewer = userDistrict
+    ? { district: userDistrict, lat: profile.lat, lng: profile.lng }
+    : null
 
   const matches = listings
     .filter((listing) => listing.ownerId !== user.uid)
     .filter((listing) => (have === 'ripe' ? !isRipe(listing.ripeness) : isRipe(listing.ripeness)))
     .map((listing) => ({
       ...listing,
-      distance: userDistrict ? distanceKm(userDistrict, listing.neighborhood) : null,
+      distance: viewer ? distanceToListing(viewer, listing) : null,
     }))
     .filter((listing) => {
       if (range === 'all') return true
+      if (range === 'district') return listing.neighborhood === userDistrict
       if (listing.distance === null) return false
       return listing.distance <= rangeKm
     })
     .sort(byDistanceThenNewest)
+
+  const visible = matches.slice(0, visibleCount)
+  const remaining = matches.length - visible.length
+
+  function handleSelect(id) {
+    const index = matches.findIndex((listing) => listing.id === id)
+    if (index >= visibleCount) setVisibleCount(index + 1)
+    setSelectedId(id)
+  }
 
   const selected = matches.find((listing) => listing.id === selectedId) ?? null
   const subtitle = have === 'ripe' ? 'Unripe ones near you' : 'Ripe ones near you'
@@ -111,7 +140,7 @@ export default function Nearby() {
               <Chip
                 key={option.value}
                 selected={range === option.value}
-                onClick={() => setRange(option.value)}
+                onClick={() => changeRange(option.value)}
               >
                 {option.label}
               </Chip>
@@ -125,14 +154,24 @@ export default function Nearby() {
           <Chip
             key={option.value}
             selected={have === option.value}
-            onClick={() => setHave(option.value)}
+            onClick={() => changeHave(option.value)}
           >
             {option.label}
           </Chip>
         ))}
       </div>
       <p className="mt-3 pl-2 text-sm text-muted">
-        Distances are measured between district centers.
+        {hasPin ? (
+          'Distances are approximate and measured from your pin.'
+        ) : (
+          <>
+            Distances are approximate and measured from the center of your district.{' '}
+            <Link to="/profile" className="font-semibold text-primary">
+              Add a pin in your profile
+            </Link>{' '}
+            for better results.
+          </>
+        )}
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)_380px]">
@@ -149,7 +188,7 @@ export default function Nearby() {
             <p className="text-muted">No matching listings yet. Check back soon.</p>
           )}
 
-          {matches.map((listing) => {
+          {visible.map((listing) => {
             const isOpen = selectedId === listing.id
             return (
               <div key={listing.id} id={`listing-${listing.id}`} className="flex flex-col gap-2">
@@ -167,13 +206,24 @@ export default function Nearby() {
               </div>
             )
           })}
+
+          {remaining > 0 && (
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+              className="self-start"
+            >
+              Show more ({remaining} left)
+            </Button>
+          )}
         </div>
 
         <NearbyMap
           listings={matches}
           selectedId={selectedId}
-          onSelect={setSelectedId}
-          userDistrict={userDistrict}
+          onSelect={handleSelect}
+          viewer={viewer}
           radiusKm={rangeKm ?? 0}
         />
 
@@ -196,4 +246,4 @@ export default function Nearby() {
       </div>
     </div>
   )
-}
+}

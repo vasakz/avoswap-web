@@ -7,8 +7,13 @@ export async function getUserProfile(uid) {
   return snapshot.exists() ? snapshot.data() : null
 }
 
-export async function updateUserProfile(uid, { name, neighborhood }) {
-  await updateDoc(doc(db, 'users', uid), { name, neighborhood })
+export async function updateUserProfile(uid, { name, neighborhood, lat, lng }) {
+  await updateDoc(doc(db, 'users', uid), {
+    name,
+    neighborhood,
+    lat: lat ?? null,
+    lng: lng ?? null,
+  })
   if (auth.currentUser) {
     await updateProfile(auth.currentUser, { displayName: name })
   }

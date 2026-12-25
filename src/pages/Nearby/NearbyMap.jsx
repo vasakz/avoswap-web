@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Circle, Tooltip, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { getDistrictCoords } from '../../utils/geo'
+import { getDistrictCoords, listingPin, viewerCoords } from '../../utils/geo'
 
 const DEFAULT_CENTER = [41.0, 29.12]
 
@@ -22,8 +22,8 @@ function jitter(id, coords) {
   return [coords[0] + a, coords[1] + b]
 }
 
-export default function NearbyMap({ listings, selectedId, onSelect, userDistrict, radiusKm }) {
-  const userCoords = getDistrictCoords(userDistrict)
+export default function NearbyMap({ listings, selectedId, onSelect, viewer, radiusKm }) {
+  const userCoords = viewerCoords(viewer)
   const center = userCoords ?? DEFAULT_CENTER
 
   return (
@@ -63,13 +63,14 @@ export default function NearbyMap({ listings, selectedId, onSelect, userDistrict
         )}
 
         {listings.map((listing) => {
-          const coords = getDistrictCoords(listing.neighborhood)
+          const pin = listingPin(listing)
+          const coords = pin ?? getDistrictCoords(listing.neighborhood)
           if (!coords) return null
           const selected = listing.id === selectedId
           return (
             <CircleMarker
               key={listing.id}
-              center={jitter(listing.id, coords)}
+              center={pin ?? jitter(listing.id, coords)}
               radius={selected ? 13 : 9}
               pathOptions={{
                 color: '#ffffff',
@@ -86,4 +87,4 @@ export default function NearbyMap({ listings, selectedId, onSelect, userDistrict
       </MapContainer>
     </div>
   )
-}
+}

@@ -22,6 +22,7 @@ export default function AddListing() {
   const [quantity, setQuantity] = useState(1)
   const [photo, setPhoto] = useState('')
   const [photoError, setPhotoError] = useState('')
+  const [pin, setPin] = useState(null)
   const [cropSrc, setCropSrc] = useState('')
   const [cropping, setCropping] = useState(false)
   const cropSrcRef = useRef('')
@@ -32,7 +33,12 @@ export default function AddListing() {
     async function loadProfile() {
       try {
         const profile = await getUserProfile(user.uid)
-        if (profile) setNeighborhood(profile.neighborhood)
+        if (profile) {
+          setNeighborhood(profile.neighborhood)
+          if (typeof profile.lat === 'number' && typeof profile.lng === 'number') {
+            setPin([profile.lat, profile.lng])
+          }
+        }
       } catch (err) {
         console.error(err)
       } finally {
@@ -103,6 +109,8 @@ export default function AddListing() {
         quantity,
         neighborhood,
         photo: photo || null,
+        lat: pin ? pin[0] : null,
+        lng: pin ? pin[1] : null,
       })
       navigate('/nearby')
     } catch (err) {
@@ -212,6 +220,18 @@ export default function AddListing() {
           </div>
         </div>
 
+        {hasValidDistrict && (
+          <p className="pl-2 text-sm text-muted">
+            {pin
+              ? 'Your listing appears near the location saved in your profile.'
+              : 'Your listing appears at the center of your district.'}{' '}
+            <Link to="/profile" className="font-semibold text-primary">
+              {pin ? 'Change it in your profile' : 'Add a pin in your profile'}
+            </Link>
+            .
+          </p>
+        )}
+
         {error && (
           <p role="alert" className="pl-2 text-sm text-red-700">
             {error}
@@ -249,7 +269,10 @@ export default function AddListing() {
           />
           <div>
             <p className="font-semibold text-ink">Who will see this?</p>
-            <p className="text-muted">Neighbors in nearby districts who are looking for a swap.</p>
+            <p className="text-muted">
+              Neighbors in nearby districts who are looking for a swap. They see your listing near
+              the location saved in your profile, rounded to about 300 m.
+            </p>
           </div>
         </Card>
       </aside>

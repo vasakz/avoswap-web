@@ -45,11 +45,7 @@ export default function MyListings({ user, onRemoved }) {
   }
 
   return (
-    <section aria-labelledby="listings-heading" className="space-y-4">
-      <h2 id="listings-heading" className="font-display text-2xl font-bold text-primary">
-        Your listings
-      </h2>
-
+    <div className="space-y-4">
       {loading && <p className="text-muted">Loading listings…</p>}
 
       {error && (
@@ -119,6 +115,6 @@ export default function MyListings({ user, onRemoved }) {
       <p className="text-sm text-muted">
         Removing a listing also declines or cancels any pending requests that involve it.
       </p>
-    </section>
+    </div>
   )
 }

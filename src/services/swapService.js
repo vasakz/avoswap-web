@@ -5,6 +5,7 @@ import {
   getDoc,
   getDocs,
   query,
+  runTransaction,
   serverTimestamp,
   updateDoc,
   where,
@@ -12,6 +13,26 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { createNotification } from './notificationService'
+
+class SwapError extends Error {
+  constructor(code) {
+    super(code)
+    this.code = code
+  }
+}
+
+const swapErrorMessages = {
+  'duplicate-request': 'You already have a pending request for this avocado.',
+  'target-unavailable': 'This avocado is no longer available.',
+  'offered-unavailable': 'The avocado you offered is no longer available. Please pick another one.',
+  'listing-unavailable': 'One of the avocados in this swap is no longer available.',
+  'not-pending': 'This request has already been answered or cancelled.',
+  'swap-not-found': 'This request could not be found.',
+}
+
+export function getSwapErrorMessage(error, fallback) {
+  return swapErrorMessages[error?.code] ?? fallback
+}
 
 async function notify(payload) {
   try {
@@ -21,7 +42,33 @@ async function notify(payload) {
   }
 }
 
+function toItems(snapshot) {
+  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
+}
+
+async function isListingOpen(listingId) {
+  const snapshot = await getDoc(doc(db, 'listings', listingId))
+  return snapshot.exists() && snapshot.data().status === 'open'
+}
+
 export async function createSwap({ from, to, offered, requested }) {
+  const [targetOpen, offeredOpen] = await Promise.all([
+    isListingOpen(requested.id),
+    isListingOpen(offered.id),
+  ])
+  if (!targetOpen) throw new SwapError('target-unavailable')
+  if (!offeredOpen) throw new SwapError('offered-unavailable')
+
+  const duplicates = await getDocs(
+    query(
+      collection(db, 'swaps'),
+      where('fromUid', '==', from.uid),
+      where('requestedListingId', '==', requested.id),
+      where('status', '==', 'pending'),
+    ),
+  )
+  if (!duplicates.empty) throw new SwapError('duplicate-request')
+
   const ref = await addDoc(collection(db, 'swaps'), {
     fromUid: from.uid,
     fromName: from.name,
@@ -49,10 +96,6 @@ export async function createSwap({ from, to, offered, requested }) {
   return ref.id
 }
 
-function toItems(snapshot) {
-  return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
-}
-
 export async function getMySwaps(uid) {
   const [received, sent] = await Promise.all([
     getDocs(query(collection(db, 'swaps'), where('toUid', '==', uid))),
@@ -68,16 +111,75 @@ export async function getSwap(swapId) {
   return snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null
 }
 
-export async function respondToSwap(swap, accept) {
+async function declineOtherPendingRequests(swap) {
+  const others = await getDocs(
+    query(
+      collection(db, 'swaps'),
+      where('requestedListingId', '==', swap.requestedListingId),
+      where('status', '==', 'pending'),
+    ),
+  )
+  const losers = toItems(others).filter((item) => item.id !== swap.id)
+  if (losers.length === 0) return
+
   const batch = writeBatch(db)
-  batch.update(doc(db, 'swaps', swap.id), {
-    status: accept ? 'accepted' : 'declined',
-    respondedAt: serverTimestamp(),
+  losers.forEach((item) => {
+    batch.update(doc(db, 'swaps', item.id), {
+      status: 'declined',
+      respondedAt: serverTimestamp(),
+    })
   })
-  if (accept) {
-    batch.update(doc(db, 'listings', swap.requestedListingId), { status: 'matched' })
-  }
   await batch.commit()
+
+  await Promise.all(
+    losers.map((item) =>
+      notify({
+        userId: item.fromUid,
+        fromUid: swap.toUid,
+        type: 'swap-declined',
+        title: 'Swap declined',
+        text: `${swap.toName}’s avocado is no longer available.`,
+        link: `/swaps/${item.id}`,
+      }),
+    ),
+  )
+}
+
+export async function respondToSwap(swap, accept) {
+  const swapRef = doc(db, 'swaps', swap.id)
+  const requestedRef = doc(db, 'listings', swap.requestedListingId)
+  const offeredRef = doc(db, 'listings', swap.offeredListingId)
+
+  // The transaction re-reads everything, so two quick clicks (or two devices)
+  // can never accept the same avocado twice.
+  await runTransaction(db, async (tx) => {
+    const swapSnap = await tx.get(swapRef)
+    if (!swapSnap.exists()) throw new SwapError('swap-not-found')
+    if (swapSnap.data().status !== 'pending') throw new SwapError('not-pending')
+
+    if (accept) {
+      const [requestedSnap, offeredSnap] = await Promise.all([
+        tx.get(requestedRef),
+        tx.get(offeredRef),
+      ])
+      const requestedOpen = requestedSnap.exists() && requestedSnap.data().status === 'open'
+      const offeredOpen = offeredSnap.exists() && offeredSnap.data().status === 'open'
+      if (!requestedOpen || !offeredOpen) throw new SwapError('listing-unavailable')
+
+      tx.update(swapRef, { status: 'accepted', respondedAt: serverTimestamp() })
+      tx.update(requestedRef, { status: 'matched' })
+    } else {
+      tx.update(swapRef, { status: 'declined', respondedAt: serverTimestamp() })
+    }
+  })
+
+  if (accept) {
+    try {
+      await declineOtherPendingRequests(swap)
+    } catch (err) {
+      console.error(err)
+    }
+  }
 
   await notify({
     userId: swap.fromUid,
@@ -92,9 +194,13 @@ export async function respondToSwap(swap, accept) {
 }
 
 export async function cancelSwap(swap) {
-  await updateDoc(doc(db, 'swaps', swap.id), {
-    status: 'cancelled',
-    respondedAt: serverTimestamp(),
+  const swapRef = doc(db, 'swaps', swap.id)
+
+  await runTransaction(db, async (tx) => {
+    const swapSnap = await tx.get(swapRef)
+    if (!swapSnap.exists()) throw new SwapError('swap-not-found')
+    if (swapSnap.data().status !== 'pending') throw new SwapError('not-pending')
+    tx.update(swapRef, { status: 'cancelled', respondedAt: serverTimestamp() })
   })
 
   await notify({

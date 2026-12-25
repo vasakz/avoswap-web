@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import { ImagePlus } from 'lucide-react'
 import Button from '../../components/ui/Button'
@@ -8,6 +8,7 @@ import Card from '../../components/ui/Card'
 import ListRow from '../../components/ui/ListRow'
 import ImageCropper from '../../components/ui/ImageCropper'
 import { ripenessOptions, getRipenessLabel } from '../../constants/ripeness'
+import { districts } from '../../constants/districts'
 import { formatQuantity } from '../../utils/format'
 import { getUserProfile } from '../../services/userService'
 import { createListing } from '../../services/listingService'
@@ -16,6 +17,7 @@ export default function AddListing() {
   const navigate = useNavigate()
   const user = useSelector((state) => state.auth.user)
   const [neighborhood, setNeighborhood] = useState('')
+  const [profileLoading, setProfileLoading] = useState(true)
   const [ripeness, setRipeness] = useState('very-ripe')
   const [quantity, setQuantity] = useState(1)
   const [photo, setPhoto] = useState('')
@@ -33,6 +35,8 @@ export default function AddListing() {
         if (profile) setNeighborhood(profile.neighborhood)
       } catch (err) {
         console.error(err)
+      } finally {
+        setProfileLoading(false)
       }
     }
     loadProfile()
@@ -84,9 +88,12 @@ export default function AddListing() {
     replaceCropSource('')
   }
 
+  const hasValidDistrict = districts.includes(neighborhood)
+
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    if (!hasValidDistrict) return
     setLoading(true)
     try {
       await createListing({
@@ -211,7 +218,22 @@ export default function AddListing() {
           </p>
         )}
 
-        <Button type="submit" disabled={loading} className="self-start px-12">
+        {!profileLoading && !hasValidDistrict && (
+          <p role="alert" className="pl-2 text-sm text-red-700">
+            Your profile doesn’t have a valid district yet, so neighbors couldn’t find this
+            listing.{' '}
+            <Link to="/profile" className="font-semibold text-primary">
+              Choose your district in your profile
+            </Link>
+            .
+          </p>
+        )}
+
+        <Button
+          type="submit"
+          disabled={loading || profileLoading || !hasValidDistrict}
+          className="self-start px-12"
+        >
           {loading ? 'Publishing…' : 'Publish listing'}
         </Button>
       </form>
@@ -242,4 +264,4 @@ export default function AddListing() {
       )}
     </div>
   )
-}
+}

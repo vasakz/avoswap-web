@@ -1,0 +1,212 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function validPhoto(value) {
+      return value == null || (value is string && value.size() < 700000);
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // ---------- users ----------
+    match /users/{uid} {
+      allow read: if isUser(uid);
+
+      allow create: if isUser(uid)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'neighborhood', 'radius', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.neighborhood is string
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isUser(uid)
+        && changedOnly(['name', 'neighborhood', 'radius'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.neighborhood is string;
+
+      allow delete: if false;
+    }
+
+    // ---------- listings ----------
+    match /listings/{listingId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['ownerId', 'ownerName', 'ripeness', 'quantity', 'neighborhood', 'photo', 'status', 'createdAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.ripeness in ['unripe', 'ready', 'very-ripe']
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity >= 1
+        && request.resource.data.quantity <= 10
+        && request.resource.data.neighborhood is string
+        && request.resource.data.neighborhood.size() > 0
+        && validPhoto(request.resource.data.photo)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isUser(resource.data.ownerId)
+        && changedOnly(['status'])
+        && request.resource.data.status in ['open', 'matched'];
+
+      allow delete: if false;
+    }
+
+    // ---------- swaps ----------
+    match /swaps/{swapId} {
+      allow read: if isUser(resource.data.fromUid) || isUser(resource.data.toUid);
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'fromUid', 'fromName', 'toUid', 'toName',
+          'offeredListingId', 'offeredRipeness', 'offeredQuantity',
+          'requestedListingId', 'requestedRipeness', 'requestedQuantity',
+          'status', 'createdAt'
+        ])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && get(/databases/$(database)/documents/listings/$(request.resource.data.offeredListingId)).data.ownerId == request.auth.uid
+        && get(/databases/$(database)/documents/listings/$(request.resource.data.requestedListingId)).data.ownerId == request.resource.data.toUid;
+
+      allow update: if signedIn() && (
+        // receiver answers a pending request
+        (
+          isUser(resource.data.toUid)
+          && resource.data.status == 'pending'
+          && changedOnly(['status', 'respondedAt'])
+          && request.resource.data.status in ['accepted', 'declined']
+        )
+        // sender cancels a pending request
+        || (
+          isUser(resource.data.fromUid)
+          && resource.data.status == 'pending'
+          && changedOnly(['status', 'respondedAt'])
+          && request.resource.data.status == 'cancelled'
+        )
+        // either side plans the meet-up
+        || (
+          (isUser(resource.data.fromUid) || isUser(resource.data.toUid))
+          && resource.data.status == 'accepted'
+          && changedOnly(['meetingSpot', 'meetingTime', 'meetingSetBy'])
+          && request.resource.data.meetingSetBy == request.auth.uid
+        )
+        // either side completes an accepted swap
+        || (
+          (isUser(resource.data.fromUid) || isUser(resource.data.toUid))
+          && resource.data.status == 'accepted'
+          && changedOnly(['status', 'completedAt'])
+          && request.resource.data.status == 'completed'
+        )
+        // each side rates only its own side
+        || (
+          resource.data.status == 'completed'
+          && isUser(resource.data.fromUid)
+          && changedOnly(['fromRating', 'fromFeedback'])
+          && request.resource.data.fromRating is int
+          && request.resource.data.fromRating >= 1
+          && request.resource.data.fromRating <= 5
+        )
+        || (
+          resource.data.status == 'completed'
+          && isUser(resource.data.toUid)
+          && changedOnly(['toRating', 'toFeedback'])
+          && request.resource.data.toRating is int
+          && request.resource.data.toRating >= 1
+          && request.resource.data.toRating <= 5
+        )
+      );
+
+      allow delete: if false;
+
+      // ---------- chat messages ----------
+      match /messages/{messageId} {
+        function isParticipant() {
+          let swap = get(/databases/$(database)/documents/swaps/$(swapId)).data;
+          return isUser(swap.fromUid) || isUser(swap.toUid);
+        }
+
+        allow read: if signedIn() && isParticipant();
+
+        allow create: if signedIn() && isParticipant()
+          && request.resource.data.keys().hasOnly(['senderId', 'senderName', 'text', 'createdAt'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.createdAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- notifications ----------
+    match /notifications/{notificationId} {
+      allow read: if isUser(resource.data.userId);
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'fromUid', 'type', 'title', 'text', 'link', 'read', 'createdAt'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.read == false
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 300
+        && request.resource.data.link is string
+        && request.resource.data.link.size() <= 200
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isUser(resource.data.userId)
+        && changedOnly(['read']);
+
+      allow delete: if false;
+    }
+
+    // ---------- reports (write-only) ----------
+    match /reports/{reportId} {
+      allow read: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reporterId', 'reporterName', 'swapId', 'reportedUid', 'reason', 'note', 'photo', 'status', 'createdAt'])
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.status == 'new'
+        && request.resource.data.reason is string
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 1000
+        && validPhoto(request.resource.data.photo)
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    // ---------- contact form (write-only, public page) ----------
+    match /contacts/{contactId} {
+      allow read: if false;
+
+      allow create: if request.resource.data.keys().hasOnly(['name', 'email', 'message', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 200
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+  }
+}

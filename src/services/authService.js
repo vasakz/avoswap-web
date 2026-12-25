@@ -3,6 +3,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
+  deleteUser,
   setPersistence,
   browserLocalPersistence,
   browserSessionPersistence,
@@ -15,15 +16,25 @@ export async function registerUser({ name, email, password, neighborhood, radius
   const credential = await createUserWithEmailAndPassword(auth, email, password)
   const user = credential.user
 
-  await updateProfile(user, { displayName: name })
+  try {
+    await updateProfile(user, { displayName: name })
 
-  await setDoc(doc(db, 'users', user.uid), {
-    name,
-    email,
-    neighborhood,
-    radius,
-    createdAt: serverTimestamp(),
-  })
+    await setDoc(doc(db, 'users', user.uid), {
+      name,
+      email,
+      neighborhood,
+      radius,
+      createdAt: serverTimestamp(),
+    })
+  } catch (error) {
+    // Roll back the half-created account so the same email can be used again.
+    try {
+      await deleteUser(user)
+    } catch (deleteError) {
+      console.error(deleteError)
+    }
+    throw error
+  }
 
   try {
     await createNotification({
